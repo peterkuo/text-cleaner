@@ -5,98 +5,962 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="text-cleaner — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Text Cleaner — clean broken PDF lines, chat timestamps, duplicate rows, stray spaces and URL tracking parameters 100% locally.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="text-cleaner">
-  <meta property="og:description" content="text-cleaner — a simple offline counter for phones, tablets and desktops.">
-  <title>text-cleaner</title>
+  <meta property="og:title" content="Text Cleaner">
+  <meta property="og:description" content="Clean broken PDF lines, chat timestamps, duplicate rows, stray spaces and URL tracking parameters locally with zero uploads.">
+  <title>Text Cleaner</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-muted: #eeece3;
+  --ink: #243029;
+  --ink-muted: #525e56;
+  --accent: #2e5746;
+  --accent-hover: #254739;
+  --danger: #8c4338;
+  --line: #d7d5c9;
+  --line-soft: #e6e4d9;
+  --diff-del-bg: #f8e6e3;
+  --diff-del-ink: #6e2d24;
+  --diff-add-bg: #e4f0e8;
+  --diff-add-ink: #1e4633;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(28px, 4.5svh, 52px); }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 20px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+* { box-sizing: border-box; }
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 6px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0.5px);
+  filter: brightness(0.96);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.18rem, 2.2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.beta-tag, .author-tag {
+  font-size: inherit;
+  color: var(--ink-muted);
+}
+
+#help {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 1.05rem;
+  background: var(--surface);
+  flex: 0 0 auto;
+}
+
+/* Error escape banner */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--danger);
+  background: var(--diff-del-bg);
+  color: var(--diff-del-ink);
+  font-size: 0.92rem;
+}
+
+.error-banner[hidden] { display: none; }
+
+/* Preset strip */
+.preset-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  background: var(--surface);
+  border-color: var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.preset-btn[aria-pressed="true"]:hover {
+  background: var(--ink);
+}
+
+/* Main workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pane-head label {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.pane-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-subtle {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 11px;
+  font-size: 0.88rem;
+  border-radius: 10px;
+  background: var(--bg);
+  border-color: var(--line-soft);
+}
+
+.btn-danger-subtle {
+  color: var(--danger);
+}
+
+.btn-danger-subtle:hover:not(:disabled) {
+  background: var(--diff-del-bg);
+  border-color: #dec0ba;
+}
+
+.view-switch {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg);
+  gap: 2px;
+}
+
+.seg-btn {
+  min-height: 44px;
+  min-width: 56px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #00000014;
+}
+
+textarea {
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+  padding: 11px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.96rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+#outputText {
+  background: #faf9f4;
+}
+
+textarea::placeholder {
+  color: #6b766e;
+}
+
+.stats-bar {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.stat-chip strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stat-delta {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.diff-view {
+  width: 100%;
+  min-height: 132px;
+  max-height: 440px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: #faf9f4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.diff-view[hidden] { display: none; }
+#outputText[hidden] { display: none; }
+
+.diff-empty {
+  color: var(--ink-muted);
+  font-family: inherit;
+  padding: 8px 4px;
+}
+
+.diff-line {
+  display: flex;
+  gap: 8px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-mark {
+  flex: 0 0 1ch;
+  user-select: none;
+  color: var(--ink-muted);
+}
+
+.diff-del {
+  background: var(--diff-del-bg);
+  color: var(--diff-del-ink);
+}
+
+.diff-add {
+  background: var(--diff-add-bg);
+  color: var(--diff-add-ink);
+}
+
+.action-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.btn-primary {
+  width: 100%;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Rules pipeline panel */
+.rules-panel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: visible;
+}
+
+.rules-panel summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.rules-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.rules-panel summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  border-inline-end: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.rules-panel[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.preset-badge {
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  color: var(--ink-muted);
+}
+
+.rules-count {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+}
+
+.rule-group {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rule-group legend {
+  padding: 0 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.rule-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+
+.rule-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.rule-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.rule-select select {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.92rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(94vw, 32rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: #24302955;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.18rem;
+}
+
+#close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.35rem;
+  border-radius: 999px;
+}
+
+.dialog-top-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.lang-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  flex: 1 1 10rem;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  width: 100%;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: var(--surface-muted);
+  border-color: var(--line);
+  font-weight: 500;
+}
+
+.guide-body p {
+  margin: 0 0 10px;
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+.beta-note {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line-soft);
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+}
+
+h3 {
+  margin: 14px 0 4px;
+  font-size: 0.96rem;
+}
+
+dialog p {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+footer a, summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Version history */
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-muted); border: 1px solid var(--line); text-decoration: none; padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 6px; }
+#versions [hidden] { display: none; }
+
+/* Top Layer Toast / Undo (R098 + R099) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 28rem);
+  box-shadow: 0 8px 24px #00000033;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#toast:not(.show):not(:popover-open) {
+  display: none;
+}
+
+#toastAction {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 10px;
+  border: 1px solid #ffffff55;
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+#toastAction:hover {
+  background: #ffffff22;
+}
+
+#toastAction[hidden] {
+  display: none;
+}
+
+/* Desktop wide dual-pane layout */
+@media (min-width: 860px) {
+  .preset-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  textarea, .diff-view {
+    min-height: 320px;
+    flex: 1 1 auto;
+  }
+
+  .rules-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .action-bar .btn-primary {
+    max-width: 14rem;
+    margin-inline-start: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">text-cleaner</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="title-group">
+        <h1 id="appTitle" data-text="appTitle">Text Cleaner</h1>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="author-tag">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="errorTitle">Something went wrong while updating the view.</span>
+      <button id="btnErrorReset" type="button" data-text="errorReset">Reset rules &amp; reload</button>
+    </div>
+
+    <div class="preset-strip" role="group" aria-label="Presets">
+      <button id="presetPdf" class="preset-btn" type="button" data-preset="pdf" aria-pressed="true">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h14"/></svg>
+        <span data-text="presetPdf">PDF Lines</span>
+      </button>
+      <button id="presetLine" class="preset-btn" type="button" data-preset="line" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4V6z"/></svg>
+        <span data-text="presetLine">Chat Copy</span>
+      </button>
+      <button id="presetList" class="preset-btn" type="button" data-preset="list" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/></svg>
+        <span data-text="presetList">List Dedupe</span>
+      </button>
+      <button id="presetUrl" class="preset-btn" type="button" data-preset="url" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.66 0l2.12-2.12a4 4 0 0 0-5.66-5.66L10.7 6.64M14 11a4 4 0 0 0-5.66 0L6.22 13.12a4 4 0 0 0 5.66 5.66l1.42-1.42"/></svg>
+        <span data-text="presetUrl">Clean URLs</span>
+      </button>
+    </div>
+
+    <div class="workspace">
+      <section class="pane pane-input" aria-labelledby="inputHeading">
+        <div class="pane-head">
+          <label id="inputHeading" for="inputText" data-text="inputLabel">Original text</label>
+          <div class="pane-tools">
+            <button id="btnPaste" class="btn-subtle" type="button" data-text="pasteBtn">Paste</button>
+            <button id="btnSample" class="btn-subtle" type="button" data-text="sampleBtn">Sample</button>
+            <button id="btnClear" class="btn-subtle btn-danger-subtle" type="button" data-text="clearBtn">Clear</button>
+          </div>
+        </div>
+        <textarea id="inputText" spellcheck="false" autocomplete="off" placeholder="Paste text from a PDF, chat app, document or web page…"></textarea>
+      </section>
+
+      <section class="pane pane-output" aria-labelledby="outputHeading">
+        <div class="pane-head">
+          <label id="outputHeading" for="outputText" data-text="outputLabel">Cleaned result</label>
+          <div class="view-switch" role="group" aria-label="View">
+            <button id="viewResult" class="seg-btn" type="button" aria-pressed="true" data-text="viewResult">Result</button>
+            <button id="viewDiff" class="seg-btn" type="button" aria-pressed="false" data-text="viewDiff">Diff</button>
+          </div>
+        </div>
+        <div id="statsBar" class="stats-bar" aria-live="polite"></div>
+        <textarea id="outputText" readonly spellcheck="false" placeholder="Cleaned text appears here instantly."></textarea>
+        <div id="diffView" class="diff-view" role="region" aria-label="Diff" hidden></div>
+        <div class="action-bar">
+          <button id="btnCopy" class="btn-primary" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            <span data-text="copyBtn">Copy result</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <details id="rulesPanel" class="rules-panel">
+      <summary>
+        <span data-text="rulesSummary">Cleaning rules</span>
+        <span id="presetBadge" class="preset-badge"></span>
+        <span id="activeRulesCount" class="rules-count"></span>
+      </summary>
+      <div class="rules-grid">
+        <fieldset class="rule-group">
+          <legend data-text="groupSpace">Whitespace</legend>
+          <label class="rule-toggle"><input id="ruleInvisible" type="checkbox"><span data-text="ruleInvisible">Remove hidden &amp; control chars</span></label>
+          <label class="rule-toggle"><input id="ruleTrimLines" type="checkbox"><span data-text="ruleTrimLines">Trim line edges</span></label>
+          <label class="rule-toggle"><input id="ruleCollapseSpaces" type="checkbox"><span data-text="ruleCollapseSpaces">Collapse repeated spaces</span></label>
+          <label class="rule-toggle"><input id="ruleCollapseBlanks" type="checkbox"><span data-text="ruleCollapseBlanks">Collapse blank lines</span></label>
+          <label class="rule-toggle"><input id="ruleDropBlanks" type="checkbox"><span data-text="ruleDropBlanks">Remove all blank lines</span></label>
+        </fieldset>
+        <fieldset class="rule-group">
+          <legend data-text="groupFormat">Lines &amp; width</legend>
+          <label class="rule-toggle"><input id="ruleFixPdf" type="checkbox"><span data-text="ruleFixPdf">Fix PDF line breaks</span></label>
+          <label class="rule-toggle"><input id="ruleStripChat" type="checkbox"><span data-text="ruleStripChat">Strip chat timestamps &amp; Read</span></label>
+          <label class="rule-toggle"><input id="ruleStripBullets" type="checkbox"><span data-text="ruleStripBullets">Remove bullet / number prefixes</span></label>
+          <label class="rule-select">
+            <span data-text="labelWidth">Width &amp; punctuation</span>
+            <select id="selectWidth">
+              <option value="none" data-text="widthNone">Keep original</option>
+              <option value="halfAlnum" data-text="widthHalfAlnum">Full→Half alphanumerics</option>
+              <option value="halfAll" data-text="widthHalfAll">All to half-width</option>
+              <option value="fullPunct" data-text="widthFullPunct">CJK punctuation to full-width</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset class="rule-group">
+          <legend data-text="groupData">Lists &amp; URLs</legend>
+          <label class="rule-toggle"><input id="ruleCleanUrls" type="checkbox"><span data-text="ruleCleanUrls">Remove URL tracking params</span></label>
+          <label class="rule-toggle"><input id="ruleDedupe" type="checkbox"><span data-text="ruleDedupe">Remove duplicate lines</span></label>
+          <label class="rule-select">
+            <span data-text="labelSort">Sort lines</span>
+            <select id="selectSort">
+              <option value="none" data-text="sortNone">No sorting</option>
+              <option value="asc" data-text="sortAsc">A → Z (ascending)</option>
+              <option value="desc" data-text="sortDesc">Z → A (descending)</option>
+              <option value="length" data-text="sortLength">Shortest first</option>
+            </select>
+          </label>
+        </fieldset>
+      </div>
+    </details>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-top-controls">
+      <label class="lang-row">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareTool" class="btn-subtle share-btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        <span data-text="shareBtn">Share tool</span>
+      </button>
+    </div>
+
+    <div class="guide-body">
+      <p data-text="guideStep1"></p>
+      <p data-text="guideStep2"></p>
+      <p data-text="guideStep3"></p>
+      <p data-text="guideStep4"></p>
+      <p class="beta-note" data-text="betaNote"></p>
+    </div>
+
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -126,573 +990,738 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" hidden></button>
+  </div>
 <script>
 const RELEASE = 'v001';
 </script>
 <script>
 'use strict';
 
-const messages = {
-  "en": {
-    "name": "English",
-    "pastTitle": "Version history",
-    "pastCurrent": "Current version",
-    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
-    "openPast": "Open",
-    "savePast": "Download",
-    "pastAll": "Show all versions",
-    "pastLoading": "Loading…",
-    "pastEmpty": "No earlier versions available.",
-    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
-    "language": "Language",
-    "auto": "Automatic",
-    "help": "Help",
-    "close": "Close",
-    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
-    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
-    "download": "Download offline HTML",
-    "browserUpdates": "Your browser checks for updates when you open this page.",
-    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
-    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
-    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
-    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
-    "feedback": "Report issue / suggestion / wish",
-    "clear": "Clear",
-    "checkUpdate": "Check for updates and install",
-    "checking": "Checking…",
-    "latest": "Already up to date.",
-    "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+// Base shared chrome strings (18 languages). Beta v001 provides full zh-TW & en tool UI
+// with clean English fallback for tool-specific controls in the remaining 16 locales.
+const BASE_TOOL_EN = {
+  appDesc: 'Clean broken PDF lines, chat timestamps, duplicate rows, stray spaces and URL tracking parameters locally.',
+  presetLabel: 'Presets',
+  presetPdf: 'PDF Lines',
+  presetLine: 'Chat Copy',
+  presetList: 'List Dedupe',
+  presetUrl: 'Clean URLs',
+  presetCustom: 'Custom',
+  inputLabel: 'Original text',
+  inputPlaceholder: 'Paste text from a PDF, chat app, document or web page…',
+  outputLabel: 'Cleaned result',
+  outputPlaceholder: 'Cleaned text appears here instantly.',
+  pasteBtn: 'Paste',
+  sampleBtn: 'Sample',
+  clearBtn: 'Clear',
+  copyBtn: 'Copy result',
+  viewResult: 'Result',
+  viewDiff: 'Diff',
+  statsEmpty: 'Ready — 100% local, zero upload.',
+  statsChars: 'Chars',
+  statsLines: 'Lines',
+  statsTracking: 'Trackers',
+  statsDupes: 'Dupes',
+  statsInvis: 'Hidden',
+  statsNoChange: 'No changes needed',
+  rulesSummary: 'Cleaning rules',
+  rulesActiveSuffix: 'on',
+  groupSpace: 'Whitespace',
+  groupFormat: 'Lines & width',
+  groupData: 'Lists & URLs',
+  ruleInvisible: 'Remove hidden & control chars',
+  ruleTrimLines: 'Trim line edges',
+  ruleCollapseSpaces: 'Collapse repeated spaces',
+  ruleCollapseBlanks: 'Collapse blank lines',
+  ruleDropBlanks: 'Remove all blank lines',
+  ruleFixPdf: 'Fix PDF line breaks',
+  ruleStripChat: 'Strip chat timestamps & Read',
+  ruleStripBullets: 'Remove bullet / number prefixes',
+  ruleCleanUrls: 'Remove URL tracking params',
+  ruleDedupe: 'Remove duplicate lines',
+  labelWidth: 'Width & punctuation',
+  widthNone: 'Keep original',
+  widthHalfAlnum: 'Full→Half alphanumerics',
+  widthHalfAll: 'All to half-width',
+  widthFullPunct: 'CJK punctuation to full-width',
+  labelSort: 'Sort lines',
+  sortNone: 'No sorting',
+  sortAsc: 'A → Z (ascending)',
+  sortDesc: 'Z → A (descending)',
+  sortLength: 'Shortest first',
+  diffEmpty: 'Paste text to preview line changes.',
+  diffIdentical: 'Output matches original text.',
+  shareBtn: 'Share tool',
+  shareCopied: 'Tool link copied (no text included)',
+  shareText: 'Universal Text Cleaner — fix PDF line breaks, chat noise, duplicates and URL trackers locally.',
+  copied: 'Copied cleaned text',
+  copyFailed: 'Copy failed — select text manually',
+  pasted: 'Pasted from clipboard',
+  pasteFailed: 'Clipboard blocked — use Ctrl+V / ⌘V',
+  cleared: 'Cleared input',
+  undoBtn: 'Undo',
+  restored: 'Input restored',
+  sampleLoaded: 'Sample loaded',
+  nothingToCopy: 'Nothing to copy yet',
+  errorTitle: 'Something went wrong while updating the view.',
+  errorReset: 'Reset rules & reload',
+  guideStep1: 'Paste your messy text or tap Sample to try a preset right away.',
+  guideStep2: 'Choose a preset (PDF Lines, Chat Copy, List Dedupe, Clean URLs) or toggle individual Cleaning rules.',
+  guideStep3: 'Switch to Diff to verify changes, then tap Copy result. Your pasted text stays strictly in browser memory.',
+  guideStep4: 'Privacy & shortcuts: zero upload, pasted text is never saved. Press ? for Help, Esc to close, Ctrl+S / ⌘S for offline HTML.',
+  betaNote: 'Beta v001 includes full English and Traditional Chinese UI. Other languages fall back to English for tool controls while keeping localized Help.'
+};
+
+const TOOL_ZH_TW = {
+  appDesc: '100% 本機離線整理文字：修復 PDF 斷句、清除 LINE 時間戳、名單去重排序、移除隱形空白與網址追蹤參數。',
+  presetLabel: '情境預設',
+  presetPdf: 'PDF 斷句修復',
+  presetLine: 'LINE 轉貼整理',
+  presetList: '名單去重排序',
+  presetUrl: '網址去追蹤碼',
+  presetCustom: '自訂',
+  inputLabel: '原始文字',
+  inputPlaceholder: '貼上從 PDF、LINE、文件或網頁複製的文字…',
+  outputLabel: '清潔結果',
+  outputPlaceholder: '處理後的乾淨文字會即時顯示在這裡。',
+  pasteBtn: '貼上',
+  sampleBtn: '載入範例',
+  clearBtn: '清空',
+  copyBtn: '複製結果',
+  viewResult: '結果',
+  viewDiff: '差異',
+  statsEmpty: '已就緒 — 100% 本機處理、零上傳。',
+  statsChars: '字元',
+  statsLines: '行數',
+  statsTracking: '追蹤碼',
+  statsDupes: '重複行',
+  statsInvis: '隱形字元',
+  statsNoChange: '內容無需調整',
+  rulesSummary: '清理規則',
+  rulesActiveSuffix: '項啟用',
+  groupSpace: '空白與換行',
+  groupFormat: '斷句與全半形',
+  groupData: '名單與網址',
+  ruleInvisible: '移除隱形字元與控制碼',
+  ruleTrimLines: '去除每行頭尾空白',
+  ruleCollapseSpaces: '合併連續重複空白',
+  ruleCollapseBlanks: '合併連續空行',
+  ruleDropBlanks: '移除所有空行',
+  ruleFixPdf: '修復 PDF 斷句換行',
+  ruleStripChat: '清除 LINE 時間戳與已讀',
+  ruleStripBullets: '移除行首項目符號與編號',
+  ruleCleanUrls: '移除網址追蹤參數',
+  ruleDedupe: '去除重複行',
+  labelWidth: '全半形轉換',
+  widthNone: '保持原樣',
+  widthHalfAlnum: '英數轉半形',
+  widthHalfAll: '英數標點全轉半形',
+  widthFullPunct: '中文旁標點轉全形',
+  labelSort: '行排序',
+  sortNone: '不排序',
+  sortAsc: 'A → Z／遞增',
+  sortDesc: 'Z → A／遞減',
+  sortLength: '由短到長',
+  diffEmpty: '貼上文字後即可檢視逐行差異。',
+  diffIdentical: '輸出結果與原始文字相同。',
+  shareBtn: '分享工具',
+  shareCopied: '已複製工具連結（不含文字內容）',
+  shareText: '萬用文字清潔器 — 本機離線修復 PDF 斷句、LINE 轉貼雜訊、名單去重與網址追蹤碼。',
+  copied: '已複製清潔結果',
+  copyFailed: '無法自動複製，請手動選取文字',
+  pasted: '已從剪貼簿貼上',
+  pasteFailed: '剪貼簿受阻，請改用 Ctrl+V／⌘V',
+  cleared: '已清空輸入內容',
+  undoBtn: '復原',
+  restored: '已復原內容',
+  sampleLoaded: '已載入範例文字',
+  nothingToCopy: '目前沒有可複製的文字',
+  errorTitle: '畫面更新時發生異常。',
+  errorReset: '重設規則並重新載入',
+  guideStep1: '貼上原始文字，或點選載入範例立即體驗效果。',
+  guideStep2: '點選情境預設（PDF 斷句修復、LINE 轉貼整理、名單去重排序、網址去追蹤碼），或展開清理規則自由微調開關。',
+  guideStep3: '可切換至差異檢視逐行核對變更，再按複製結果。貼上的文字僅留存於瀏覽器記憶體，絕不上傳、也不寫入本機儲存。',
+  guideStep4: '快捷鍵：按 ? 開啟說明、Esc 關閉、Ctrl+S／⌘S 下載離線單檔 HTML。',
+  betaNote: 'Beta v001 已提供完整繁體中文與英文介面；其他 16 語系保留在地說明與英文操作介面回退。'
+};
+
+const APP_TITLES = {
+  en: 'Text Cleaner',
+  'zh-TW': '文字清潔器',
+  'zh-CN': '文字清洁器',
+  ja: 'テキスト整形',
+  ko: '텍스트 정리기',
+  es: 'Limpiador de texto',
+  pt: 'Limpador de texto',
+  fr: 'Nettoyeur de texte',
+  de: 'Textbereiniger',
+  it: 'Pulitore di testo',
+  ru: 'Очистка текста',
+  tr: 'Metin Temizleyici',
+  ar: 'منظف النصوص',
+  hi: 'टेक्स्ट क्लीनर',
+  bn: 'টেক্সট ক্লিনার',
+  id: 'Pembersih Teks',
+  vi: 'Dọn dẹp văn bản',
+  th: 'ตัวทำความสะอาดข้อความ'
+};
+
+const RAW_CHROME = {
+  en: {
+    name: 'English',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help',
+    close: 'Close',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    feedback: 'Report issue / suggestion / wish',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.'
   },
-  "zh-TW": {
-    "name": "繁體中文",
-    "pastTitle": "歷史版本",
-    "pastCurrent": "目前版本",
-    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
-    "openPast": "開啟",
-    "savePast": "下載",
-    "pastAll": "顯示全部版本",
-    "pastLoading": "載入中…",
-    "pastEmpty": "目前沒有可用的舊版。",
-    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
-    "language": "語言",
-    "auto": "自動偵測",
-    "help": "使用說明",
-    "close": "關閉",
-    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
-    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
-    "download": "下載離線版 HTML",
-    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
-    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
-    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
-    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
-    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
-    "feedback": "回報問題／建議／敲碗",
-    "clear": "清除",
-    "checkUpdate": "檢查更新並安裝",
-    "checking": "檢查中…",
-    "latest": "已是最新版。",
-    "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+  'zh-TW': {
+    name: '繁體中文',
+    pastTitle: '歷史版本',
+    pastCurrent: '目前版本',
+    pastHint: '開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。',
+    openPast: '開啟',
+    savePast: '下載',
+    pastAll: '顯示全部版本',
+    pastLoading: '載入中…',
+    pastEmpty: '目前沒有可用的舊版。',
+    pastUnavailable: '無法載入。請確認網路連線後重新展開歷史版本。',
+    language: '語言',
+    auto: '自動偵測',
+    help: '使用說明',
+    close: '關閉',
+    installApple: '在 Safari 點「分享」→「加入主畫面」→「加入」。',
+    installAndroid: '在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。',
+    download: '下載離線版 HTML',
+    browserUpdates: '連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。',
+    updates: '主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。',
+    downloadHelp: '另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。',
+    fixedVersion: '離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。',
+    author: 'TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。',
+    feedback: '回報問題／建議／敲碗',
+    checkUpdate: '檢查更新並安裝',
+    checking: '檢查中…',
+    latest: '已是最新版。',
+    updated: '新版已下載，下次開啟時生效。',
+    updateFailed: '更新失敗，請確認連線後再試。'
   },
-  "zh-CN": {
-    "name": "简体中文",
-    "pastTitle": "历史版本",
-    "pastCurrent": "当前版本",
-    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
-    "openPast": "打开",
-    "savePast": "下载",
-    "pastAll": "显示全部版本",
-    "pastLoading": "正在加载…",
-    "pastEmpty": "暂无可用的旧版。",
-    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
-    "language": "语言",
-    "auto": "自动检测",
-    "help": "使用说明",
-    "close": "关闭",
-    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
-    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
-    "download": "下载离线版 HTML",
-    "browserUpdates": "浏览器每次打开时自动检查并更新。",
-    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
-    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
-    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
-    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
-    "feedback": "反馈问题／建议／许愿",
-    "clear": "清除",
-    "checkUpdate": "检查更新并安装",
-    "checking": "检查中…",
-    "latest": "已是最新版。",
-    "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+  'zh-CN': {
+    name: '简体中文',
+    pastTitle: '历史版本',
+    pastCurrent: '当前版本',
+    pastHint: '旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。',
+    openPast: '打开',
+    savePast: '下载',
+    pastAll: '显示全部版本',
+    pastLoading: '正在加载…',
+    pastEmpty: '暂无可用的旧版。',
+    pastUnavailable: '加载失败。请联网后重新展开历史版本。',
+    language: '语言',
+    auto: '自动检测',
+    help: '使用说明',
+    close: '关闭',
+    installApple: '在 Safari 中点“分享”→“添加到主屏幕”→“添加”。',
+    installAndroid: '在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。',
+    download: '下载离线版 HTML',
+    browserUpdates: '浏览器每次打开时自动检查并更新。',
+    updates: '主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。',
+    downloadHelp: '将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。',
+    fixedVersion: '离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。',
+    author: 'TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。',
+    feedback: '反馈问题／建议／许愿',
+    checkUpdate: '检查更新并安装',
+    checking: '检查中…',
+    latest: '已是最新版。',
+    updated: '新版已下载，下次打开时生效。',
+    updateFailed: '更新失败，请检查网络后重试。'
   },
-  "ja": {
-    "name": "日本語",
-    "pastTitle": "バージョン履歴",
-    "pastCurrent": "現在のバージョン",
-    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
-    "openPast": "開く",
-    "savePast": "ダウンロード",
-    "pastAll": "すべてのバージョンを表示",
-    "pastLoading": "読み込み中…",
-    "pastEmpty": "利用できる旧版はありません。",
-    "pastUnavailable": "接続を確認して履歴を開き直してください。",
-    "language": "言語",
-    "auto": "自動",
-    "help": "使い方",
-    "close": "閉じる",
-    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
-    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
-    "download": "オフライン版 HTML を保存",
-    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
-    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
-    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
-    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
-    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
-    "feedback": "不具合報告・ご提案・リクエスト",
-    "clear": "クリア",
-    "checkUpdate": "更新を確認してインストール",
-    "checking": "確認中…",
-    "latest": "最新のバージョンです。",
-    "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  ja: {
+    name: '日本語',
+    pastTitle: 'バージョン履歴',
+    pastCurrent: '現在のバージョン',
+    pastHint: '旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。',
+    openPast: '開く',
+    savePast: 'ダウンロード',
+    pastAll: 'すべてのバージョンを表示',
+    pastLoading: '読み込み中…',
+    pastEmpty: '利用できる旧版はありません。',
+    pastUnavailable: '接続を確認して履歴を開き直してください。',
+    language: '言語',
+    auto: '自動',
+    help: '使い方',
+    close: '閉じる',
+    installApple: 'Safari で「共有」→「ホーム画面に追加」→「追加」。',
+    installAndroid: 'Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。',
+    download: 'オフライン版 HTML を保存',
+    browserUpdates: 'ブラウザでは開くたびに更新を確認します。',
+    updates: 'インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。',
+    downloadHelp: '現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。',
+    fixedVersion: 'HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。',
+    author: 'TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。',
+    feedback: '不具合報告・ご提案・リクエスト',
+    checkUpdate: '更新を確認してインストール',
+    checking: '確認中…',
+    latest: '最新のバージョンです。',
+    updated: '次回起動時に新しいバージョンが適用されます。',
+    updateFailed: '更新できませんでした。接続を確認して再試行してください。'
   },
-  "ko": {
-    "name": "한국어",
-    "pastTitle": "버전 기록",
-    "pastCurrent": "현재 버전",
-    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
-    "openPast": "열기",
-    "savePast": "다운로드",
-    "pastAll": "모든 버전 표시",
-    "pastLoading": "불러오는 중…",
-    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
-    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
-    "language": "언어",
-    "auto": "자동",
-    "help": "도움말",
-    "close": "닫기",
-    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
-    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
-    "download": "오프라인 HTML 다운로드",
-    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
-    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
-    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
-    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
-    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
-    "feedback": "문제 신고 / 제안 / 새 앱 요청",
-    "clear": "초기화",
-    "checkUpdate": "업데이트 확인 및 설치",
-    "checking": "확인 중…",
-    "latest": "최신 버전입니다.",
-    "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  ko: {
+    name: '한국어',
+    pastTitle: '버전 기록',
+    pastCurrent: '현재 버전',
+    pastHint: '이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.',
+    openPast: '열기',
+    savePast: '다운로드',
+    pastAll: '모든 버전 표시',
+    pastLoading: '불러오는 중…',
+    pastEmpty: '사용 가능한 이전 버전이 없습니다.',
+    pastUnavailable: '인터넷 연결을 확인하고 버전 기록을 다시 여세요.',
+    language: '언어',
+    auto: '자동',
+    help: '도움말',
+    close: '닫기',
+    installApple: 'Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.',
+    installAndroid: 'Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.',
+    download: '오프라인 HTML 다운로드',
+    browserUpdates: '브라우저에서는 열 때마다 업데이트를 확인합니다.',
+    updates: '설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.',
+    downloadHelp: '현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.',
+    fixedVersion: 'HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.',
+    author: 'TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.',
+    feedback: '문제 신고 / 제안 / 새 앱 요청',
+    checkUpdate: '업데이트 확인 및 설치',
+    checking: '확인 중…',
+    latest: '최신 버전입니다.',
+    updated: '새 버전은 다음에 열 때 적용됩니다.',
+    updateFailed: '업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.'
   },
-  "es": {
-    "name": "Español",
-    "pastTitle": "Historial de versiones",
-    "pastCurrent": "Versión actual",
-    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
-    "openPast": "Abrir",
-    "savePast": "Descargar",
-    "pastAll": "Ver todas las versiones",
-    "pastLoading": "Cargando…",
-    "pastEmpty": "No hay versiones anteriores disponibles.",
-    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
-    "language": "Idioma",
-    "auto": "Automático",
-    "help": "Ayuda",
-    "close": "Cerrar",
-    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
-    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
-    "download": "Descargar HTML sin conexión",
-    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
-    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
-    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
-    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
-    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
-    "feedback": "Reportar problema / sugerencia / idea",
-    "clear": "Borrar",
-    "checkUpdate": "Buscar e instalar actualizaciones",
-    "checking": "Buscando…",
-    "latest": "Ya tienes la última versión.",
-    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  es: {
+    name: 'Español',
+    pastTitle: 'Historial de versiones',
+    pastCurrent: 'Versión actual',
+    pastHint: 'Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.',
+    openPast: 'Abrir',
+    savePast: 'Descargar',
+    pastAll: 'Ver todas las versiones',
+    pastLoading: 'Cargando…',
+    pastEmpty: 'No hay versiones anteriores disponibles.',
+    pastUnavailable: 'Comprueba la conexión y vuelve a abrir el historial.',
+    language: 'Idioma',
+    auto: 'Automático',
+    help: 'Ayuda',
+    close: 'Cerrar',
+    installApple: 'En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.',
+    installAndroid: 'En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.',
+    download: 'Descargar HTML sin conexión',
+    browserUpdates: 'El navegador busca actualizaciones al abrir la página.',
+    updates: 'Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.',
+    downloadHelp: 'Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.',
+    fixedVersion: 'El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.',
+    author: 'TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.',
+    feedback: 'Reportar problema / sugerencia / idea',
+    checkUpdate: 'Buscar e instalar actualizaciones',
+    checking: 'Buscando…',
+    latest: 'Ya tienes la última versión.',
+    updated: 'La actualización se aplicará la próxima vez que abras la aplicación.',
+    updateFailed: 'No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.'
   },
-  "pt": {
-    "name": "Português",
-    "pastTitle": "Histórico de versões",
-    "pastCurrent": "Versão atual",
-    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
-    "openPast": "Abrir",
-    "savePast": "Baixar",
-    "pastAll": "Ver todas as versões",
-    "pastLoading": "Carregando…",
-    "pastEmpty": "Não há versões anteriores disponíveis.",
-    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
-    "language": "Idioma",
-    "auto": "Automático",
-    "help": "Ajuda",
-    "close": "Fechar",
-    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
-    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
-    "download": "Baixar HTML para uso offline",
-    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
-    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
-    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
-    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
-    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
-    "feedback": "Relatar problema / sugestão / ideia",
-    "clear": "Limpar",
-    "checkUpdate": "Verificar e instalar atualizações",
-    "checking": "Verificando…",
-    "latest": "Você já tem a versão mais recente.",
-    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  pt: {
+    name: 'Português',
+    pastTitle: 'Histórico de versões',
+    pastCurrent: 'Versão atual',
+    pastHint: 'Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.',
+    openPast: 'Abrir',
+    savePast: 'Baixar',
+    pastAll: 'Ver todas as versões',
+    pastLoading: 'Carregando…',
+    pastEmpty: 'Não há versões anteriores disponíveis.',
+    pastUnavailable: 'Confira a conexão e abra o histórico novamente.',
+    language: 'Idioma',
+    auto: 'Automático',
+    help: 'Ajuda',
+    close: 'Fechar',
+    installApple: 'No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.',
+    installAndroid: 'No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.',
+    download: 'Baixar HTML para uso offline',
+    browserUpdates: 'O navegador procura atualizações ao abrir a página.',
+    updates: 'Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.',
+    downloadHelp: 'Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.',
+    fixedVersion: 'O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.',
+    author: 'TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.',
+    feedback: 'Relatar problema / sugestão / ideia',
+    checkUpdate: 'Verificar e instalar atualizações',
+    checking: 'Verificando…',
+    latest: 'Você já tem a versão mais recente.',
+    updated: 'A nova versão será aplicada na próxima vez que abrir o app.',
+    updateFailed: 'Falha ao atualizar. Confira a conexão e tente novamente.'
   },
-  "fr": {
-    "name": "Français",
-    "pastTitle": "Historique des versions",
-    "pastCurrent": "Version actuelle",
-    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
-    "openPast": "Ouvrir",
-    "savePast": "Télécharger",
-    "pastAll": "Voir toutes les versions",
-    "pastLoading": "Chargement…",
-    "pastEmpty": "Aucune version antérieure disponible.",
-    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
-    "language": "Langue",
-    "auto": "Automatique",
-    "help": "Aide",
-    "close": "Fermer",
-    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
-    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
-    "download": "Télécharger le fichier HTML hors ligne",
-    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
-    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
-    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
-    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
-    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
-    "feedback": "Signaler un bug / suggestion / idée",
-    "clear": "Effacer",
-    "checkUpdate": "Rechercher et installer les mises à jour",
-    "checking": "Vérification…",
-    "latest": "La version est à jour.",
-    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  fr: {
+    name: 'Français',
+    pastTitle: 'Historique des versions',
+    pastCurrent: 'Version actuelle',
+    pastHint: 'Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.',
+    openPast: 'Ouvrir',
+    savePast: 'Télécharger',
+    pastAll: 'Voir toutes les versions',
+    pastLoading: 'Chargement…',
+    pastEmpty: 'Aucune version antérieure disponible.',
+    pastUnavailable: 'Vérifiez votre connexion et rouvrez l’historique.',
+    language: 'Langue',
+    auto: 'Automatique',
+    help: 'Aide',
+    close: 'Fermer',
+    installApple: 'Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.',
+    installAndroid: 'Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.',
+    download: 'Télécharger le fichier HTML hors ligne',
+    browserUpdates: 'Le navigateur recherche les mises à jour à chaque ouverture.',
+    updates: 'Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.',
+    downloadHelp: 'Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.',
+    fixedVersion: 'Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.',
+    author: 'TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.',
+    feedback: 'Signaler un bug / suggestion / idée',
+    checkUpdate: 'Rechercher et installer les mises à jour',
+    checking: 'Vérification…',
+    latest: 'La version est à jour.',
+    updated: 'La mise à jour s’appliquera à la prochaine ouverture.',
+    updateFailed: 'Échec de la mise à jour. Vérifiez la connexion et réessayez.'
   },
-  "de": {
-    "name": "Deutsch",
-    "pastTitle": "Versionsverlauf",
-    "pastCurrent": "Aktuelle Version",
-    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
-    "openPast": "Öffnen",
-    "savePast": "Herunterladen",
-    "pastAll": "Alle Versionen anzeigen",
-    "pastLoading": "Wird geladen…",
-    "pastEmpty": "Keine älteren Versionen verfügbar.",
-    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
-    "language": "Sprache",
-    "auto": "Automatisch",
-    "help": "Hilfe",
-    "close": "Schließen",
-    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
-    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
-    "download": "HTML für die Offline-Nutzung laden",
-    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
-    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
-    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
-    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
-    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
-    "feedback": "Problem melden / Vorschlag / Wunsch",
-    "clear": "Löschen",
-    "checkUpdate": "Updates suchen und installieren",
-    "checking": "Suche läuft…",
-    "latest": "Die Version ist aktuell.",
-    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  de: {
+    name: 'Deutsch',
+    pastTitle: 'Versionsverlauf',
+    pastCurrent: 'Aktuelle Version',
+    pastHint: 'Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.',
+    openPast: 'Öffnen',
+    savePast: 'Herunterladen',
+    pastAll: 'Alle Versionen anzeigen',
+    pastLoading: 'Wird geladen…',
+    pastEmpty: 'Keine älteren Versionen verfügbar.',
+    pastUnavailable: 'Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.',
+    language: 'Sprache',
+    auto: 'Automatisch',
+    help: 'Hilfe',
+    close: 'Schließen',
+    installApple: 'In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.',
+    installAndroid: 'Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.',
+    download: 'HTML für die Offline-Nutzung laden',
+    browserUpdates: 'Der Browser sucht bei jedem Öffnen nach Updates.',
+    updates: 'Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.',
+    downloadHelp: 'Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.',
+    fixedVersion: 'Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.',
+    author: 'TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.',
+    feedback: 'Problem melden / Vorschlag / Wunsch',
+    checkUpdate: 'Updates suchen und installieren',
+    checking: 'Suche läuft…',
+    latest: 'Die Version ist aktuell.',
+    updated: 'Das Update wird beim nächsten Öffnen wirksam.',
+    updateFailed: 'Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.'
   },
-  "it": {
-    "name": "Italiano",
-    "pastTitle": "Cronologia versioni",
-    "pastCurrent": "Versione attuale",
-    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
-    "openPast": "Apri",
-    "savePast": "Scarica",
-    "pastAll": "Mostra tutte le versioni",
-    "pastLoading": "Caricamento…",
-    "pastEmpty": "Nessuna versione precedente disponibile.",
-    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
-    "language": "Lingua",
-    "auto": "Automatica",
-    "help": "Guida",
-    "close": "Chiudi",
-    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
-    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
-    "download": "Scarica HTML per l’uso offline",
-    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
-    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
-    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
-    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
-    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
-    "feedback": "Segnala problema / suggerimento / idea",
-    "clear": "Azzera",
-    "checkUpdate": "Cerca e installa aggiornamenti",
-    "checking": "Verifica in corso…",
-    "latest": "Hai già la versione più recente.",
-    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  it: {
+    name: 'Italiano',
+    pastTitle: 'Cronologia versioni',
+    pastCurrent: 'Versione attuale',
+    pastHint: 'Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.',
+    openPast: 'Apri',
+    savePast: 'Scarica',
+    pastAll: 'Mostra tutte le versioni',
+    pastLoading: 'Caricamento…',
+    pastEmpty: 'Nessuna versione precedente disponibile.',
+    pastUnavailable: 'Controlla la connessione e riapri la cronologia.',
+    language: 'Lingua',
+    auto: 'Automatica',
+    help: 'Guida',
+    close: 'Chiudi',
+    installApple: 'In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.',
+    installAndroid: 'In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.',
+    download: 'Scarica HTML per l’uso offline',
+    browserUpdates: 'Il browser cerca aggiornamenti a ogni apertura.',
+    updates: 'Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.',
+    downloadHelp: 'Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.',
+    fixedVersion: 'Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.',
+    author: 'TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.',
+    feedback: 'Segnala problema / suggerimento / idea',
+    checkUpdate: 'Cerca e installa aggiornamenti',
+    checking: 'Verifica in corso…',
+    latest: 'Hai già la versione più recente.',
+    updated: 'L’aggiornamento sarà applicato alla prossima apertura.',
+    updateFailed: 'Aggiornamento non riuscito. Verifica la connessione e riprova.'
   },
-  "ru": {
-    "name": "Русский",
-    "pastTitle": "История версий",
-    "pastCurrent": "Текущая версия",
-    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
-    "openPast": "Открыть",
-    "savePast": "Скачать",
-    "pastAll": "Все версии",
-    "pastLoading": "Загрузка…",
-    "pastEmpty": "Нет доступных предыдущих версий.",
-    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
-    "language": "Язык",
-    "auto": "Автоматически",
-    "help": "Справка",
-    "close": "Закрыть",
-    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
-    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
-    "download": "Скачать HTML для работы офлайн",
-    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
-    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
-    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
-    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
-    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
-    "feedback": "Сообщить о проблеме / идея / пожелание",
-    "clear": "Сброс",
-    "checkUpdate": "Проверить и установить обновления",
-    "checking": "Проверка…",
-    "latest": "У вас последняя версия.",
-    "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  ru: {
+    name: 'Русский',
+    pastTitle: 'История версий',
+    pastCurrent: 'Текущая версия',
+    pastHint: 'Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.',
+    openPast: 'Открыть',
+    savePast: 'Скачать',
+    pastAll: 'Все версии',
+    pastLoading: 'Загрузка…',
+    pastEmpty: 'Нет доступных предыдущих версий.',
+    pastUnavailable: 'Проверьте подключение и снова откройте историю версий.',
+    language: 'Язык',
+    auto: 'Автоматически',
+    help: 'Справка',
+    close: 'Закрыть',
+    installApple: 'В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».',
+    installAndroid: 'В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.',
+    download: 'Скачать HTML для работы офлайн',
+    browserUpdates: 'При каждом открытии браузер проверяет обновления.',
+    updates: 'Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.',
+    downloadHelp: 'Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.',
+    fixedVersion: 'HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.',
+    author: 'TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.',
+    feedback: 'Сообщить о проблеме / идея / пожелание',
+    checkUpdate: 'Проверить и установить обновления',
+    checking: 'Проверка…',
+    latest: 'У вас последняя версия.',
+    updated: 'Новая версия будет доступна при следующем запуске.',
+    updateFailed: 'Не удалось обновить. Проверьте подключение и повторите попытку.'
   },
-  "tr": {
-    "name": "Türkçe",
-    "pastTitle": "Sürüm geçmişi",
-    "pastCurrent": "Geçerli sürüm",
-    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
-    "openPast": "Aç",
-    "savePast": "İndir",
-    "pastAll": "Tüm sürümleri göster",
-    "pastLoading": "Yükleniyor…",
-    "pastEmpty": "Önceki sürüm yok.",
-    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
-    "language": "Dil",
-    "auto": "Otomatik",
-    "help": "Yardım",
-    "close": "Kapat",
-    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
-    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
-    "download": "Çevrimdışı HTML dosyasını indir",
-    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
-    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
-    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
-    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
-    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
-    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
-    "clear": "Sıfırla",
-    "checkUpdate": "Güncellemeleri denetle ve yükle",
-    "checking": "Kontrol ediliyor…",
-    "latest": "Sürüm güncel.",
-    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  tr: {
+    name: 'Türkçe',
+    pastTitle: 'Sürüm geçmişi',
+    pastCurrent: 'Geçerli sürüm',
+    pastHint: 'Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.',
+    openPast: 'Aç',
+    savePast: 'İndir',
+    pastAll: 'Tüm sürümleri göster',
+    pastLoading: 'Yükleniyor…',
+    pastEmpty: 'Önceki sürüm yok.',
+    pastUnavailable: 'Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.',
+    language: 'Dil',
+    auto: 'Otomatik',
+    help: 'Yardım',
+    close: 'Kapat',
+    installApple: 'Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.',
+    installAndroid: 'Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.',
+    download: 'Çevrimdışı HTML dosyasını indir',
+    browserUpdates: 'Tarayıcı her açılışta güncellemeleri denetler.',
+    updates: 'Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.',
+    downloadHelp: 'Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.',
+    fixedVersion: 'HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.',
+    author: 'TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.',
+    feedback: 'Sorun bildir / öneri / yeni uygulama isteği',
+    checkUpdate: 'Güncellemeleri denetle ve yükle',
+    checking: 'Kontrol ediliyor…',
+    latest: 'Sürüm güncel.',
+    updated: 'Güncelleme bir sonraki açılışta uygulanacak.',
+    updateFailed: 'Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.'
   },
-  "ar": {
-    "name": "العربية",
-    "pastTitle": "سجل الإصدارات",
-    "pastCurrent": "الإصدار الحالي",
-    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
-    "openPast": "فتح",
-    "savePast": "تنزيل",
-    "pastAll": "عرض كل الإصدارات",
-    "pastLoading": "جارٍ التحميل…",
-    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
-    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
-    "language": "اللغة",
-    "auto": "تلقائي",
-    "help": "المساعدة",
-    "close": "إغلاق",
-    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
-    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
-    "download": "تنزيل ملف HTML للعمل دون اتصال",
-    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
-    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
-    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
-    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
-    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
-    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
-    "clear": "مسح",
-    "checkUpdate": "التحقق من التحديثات وتثبيتها",
-    "checking": "جارٍ التحقّق…",
-    "latest": "لديك أحدث إصدار.",
-    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  ar: {
+    name: 'العربية',
+    pastTitle: 'سجل الإصدارات',
+    pastCurrent: 'الإصدار الحالي',
+    pastHint: 'افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.',
+    openPast: 'فتح',
+    savePast: 'تنزيل',
+    pastAll: 'عرض كل الإصدارات',
+    pastLoading: 'جارٍ التحميل…',
+    pastEmpty: 'لا توجد إصدارات سابقة متاحة.',
+    pastUnavailable: 'تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.',
+    language: 'اللغة',
+    auto: 'تلقائي',
+    help: 'المساعدة',
+    close: 'إغلاق',
+    installApple: 'في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.',
+    installAndroid: 'في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.',
+    download: 'تنزيل ملف HTML للعمل دون اتصال',
+    browserUpdates: 'يتحقق المتصفح من التحديثات عند كل فتح.',
+    updates: 'لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.',
+    downloadHelp: 'احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.',
+    fixedVersion: 'لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.',
+    author: 'يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.',
+    feedback: 'الإبلاغ عن مشكلة / اقتراح / أمنية',
+    checkUpdate: 'التحقق من التحديثات وتثبيتها',
+    checking: 'جارٍ التحقّق…',
+    latest: 'لديك أحدث إصدار.',
+    updated: 'سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.',
+    updateFailed: 'تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.'
   },
-  "hi": {
-    "name": "हिन्दी",
-    "pastTitle": "संस्करण इतिहास",
-    "pastCurrent": "मौजूदा संस्करण",
-    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
-    "openPast": "खोलें",
-    "savePast": "डाउनलोड करें",
-    "pastAll": "सभी संस्करण दिखाएँ",
-    "pastLoading": "लोड हो रहा है…",
-    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
-    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
-    "language": "भाषा",
-    "auto": "स्वचालित",
-    "help": "सहायता",
-    "close": "बंद करें",
-    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
-    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
-    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
-    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
-    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
-    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
-    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
-    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
-    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
-    "clear": "रीसेट",
-    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
-    "checking": "जाँच जारी है…",
-    "latest": "आपके पास नवीनतम संस्करण है।",
-    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  hi: {
+    name: 'हिन्दी',
+    pastTitle: 'संस्करण इतिहास',
+    pastCurrent: 'मौजूदा संस्करण',
+    pastHint: 'अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।',
+    openPast: 'खोलें',
+    savePast: 'डाउनलोड करें',
+    pastAll: 'सभी संस्करण दिखाएँ',
+    pastLoading: 'लोड हो रहा है…',
+    pastEmpty: 'कोई पुराना संस्करण उपलब्ध नहीं है।',
+    pastUnavailable: 'इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।',
+    language: 'भाषा',
+    auto: 'स्वचालित',
+    help: 'सहायता',
+    close: 'बंद करें',
+    installApple: 'Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।',
+    installAndroid: 'Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।',
+    download: 'ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें',
+    browserUpdates: 'ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।',
+    updates: 'इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।',
+    downloadHelp: 'मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।',
+    fixedVersion: 'इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।',
+    author: 'TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।',
+    feedback: 'समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध',
+    checkUpdate: 'अपडेट देखें और इंस्टॉल करें',
+    checking: 'जाँच जारी है…',
+    latest: 'आपके पास नवीनतम संस्करण है।',
+    updated: 'अगली बार ऐप खोलने पर नया संस्करण लागू होगा।',
+    updateFailed: 'अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।'
   },
-  "bn": {
-    "name": "বাংলা",
-    "pastTitle": "সংস্করণের ইতিহাস",
-    "pastCurrent": "বর্তমান সংস্করণ",
-    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
-    "openPast": "খুলুন",
-    "savePast": "ডাউনলোড",
-    "pastAll": "সব সংস্করণ দেখুন",
-    "pastLoading": "লোড হচ্ছে…",
-    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
-    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
-    "language": "ভাষা",
-    "auto": "স্বয়ংক্রিয়",
-    "help": "সহায়তা",
-    "close": "বন্ধ করুন",
-    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
-    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
-    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
-    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
-    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
-    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
-    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
-    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
-    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
-    "clear": "মুছুন",
-    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
-    "checking": "যাচাই চলছে…",
-    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
-    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  bn: {
+    name: 'বাংলা',
+    pastTitle: 'সংস্করণের ইতিহাস',
+    pastCurrent: 'বর্তমান সংস্করণ',
+    pastHint: 'আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।',
+    openPast: 'খুলুন',
+    savePast: 'ডাউনলোড',
+    pastAll: 'সব সংস্করণ দেখুন',
+    pastLoading: 'লোড হচ্ছে…',
+    pastEmpty: 'কোনো পুরোনো সংস্করণ নেই।',
+    pastUnavailable: 'ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।',
+    language: 'ভাষা',
+    auto: 'স্বয়ংক্রিয়',
+    help: 'সহায়তা',
+    close: 'বন্ধ করুন',
+    installApple: 'Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।',
+    installAndroid: 'Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।',
+    download: 'অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন',
+    browserUpdates: 'ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।',
+    updates: 'ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।',
+    downloadHelp: 'বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।',
+    fixedVersion: 'ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।',
+    author: 'TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।',
+    feedback: 'সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ',
+    checkUpdate: 'আপডেট খুঁজুন ও ইনস্টল করুন',
+    checking: 'যাচাই চলছে…',
+    latest: 'আপনার কাছে সর্বশেষ সংস্করণ আছে।',
+    updated: 'পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।',
+    updateFailed: 'আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।'
   },
-  "id": {
-    "name": "Bahasa Indonesia",
-    "pastTitle": "Riwayat versi",
-    "pastCurrent": "Versi saat ini",
-    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
-    "openPast": "Buka",
-    "savePast": "Unduh",
-    "pastAll": "Tampilkan semua versi",
-    "pastLoading": "Memuat…",
-    "pastEmpty": "Belum ada versi sebelumnya.",
-    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
-    "language": "Bahasa",
-    "auto": "Otomatis",
-    "help": "Bantuan",
-    "close": "Tutup",
-    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
-    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
-    "download": "Unduh HTML untuk penggunaan offline",
-    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
-    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
-    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
-    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
-    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
-    "feedback": "Laporkan masalah / saran / ide aplikasi",
-    "clear": "Hapus",
-    "checkUpdate": "Periksa dan instal pembaruan",
-    "checking": "Memeriksa…",
-    "latest": "Versi sudah terbaru.",
-    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  id: {
+    name: 'Bahasa Indonesia',
+    pastTitle: 'Riwayat versi',
+    pastCurrent: 'Versi saat ini',
+    pastHint: 'Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.',
+    openPast: 'Buka',
+    savePast: 'Unduh',
+    pastAll: 'Tampilkan semua versi',
+    pastLoading: 'Memuat…',
+    pastEmpty: 'Belum ada versi sebelumnya.',
+    pastUnavailable: 'Periksa koneksi internet dan buka kembali riwayat versi.',
+    language: 'Bahasa',
+    auto: 'Otomatis',
+    help: 'Bantuan',
+    close: 'Tutup',
+    installApple: 'Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.',
+    installAndroid: 'Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.',
+    download: 'Unduh HTML untuk penggunaan offline',
+    browserUpdates: 'Browser memeriksa pembaruan setiap kali dibuka.',
+    updates: 'Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.',
+    downloadHelp: 'Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.',
+    fixedVersion: 'File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.',
+    author: 'TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.',
+    feedback: 'Laporkan masalah / saran / ide aplikasi',
+    checkUpdate: 'Periksa dan instal pembaruan',
+    checking: 'Memeriksa…',
+    latest: 'Versi sudah terbaru.',
+    updated: 'Pembaruan akan diterapkan saat aplikasi dibuka kembali.',
+    updateFailed: 'Pembaruan gagal. Periksa koneksi dan coba lagi.'
   },
-  "vi": {
-    "name": "Tiếng Việt",
-    "pastTitle": "Lịch sử phiên bản",
-    "pastCurrent": "Phiên bản hiện tại",
-    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
-    "openPast": "Mở",
-    "savePast": "Tải xuống",
-    "pastAll": "Hiện tất cả phiên bản",
-    "pastLoading": "Đang tải…",
-    "pastEmpty": "Chưa có phiên bản cũ.",
-    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
-    "language": "Ngôn ngữ",
-    "auto": "Tự động",
-    "help": "Hướng dẫn",
-    "close": "Đóng",
-    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
-    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
-    "download": "Tải tệp HTML dùng ngoại tuyến",
-    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
-    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
-    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
-    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
-    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
-    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
-    "clear": "Xóa",
-    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
-    "checking": "Đang kiểm tra…",
-    "latest": "Bạn đang dùng phiên bản mới nhất.",
-    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  vi: {
+    name: 'Tiếng Việt',
+    pastTitle: 'Lịch sử phiên bản',
+    pastCurrent: 'Phiên bản hiện tại',
+    pastHint: 'Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.',
+    openPast: 'Mở',
+    savePast: 'Tải xuống',
+    pastAll: 'Hiện tất cả phiên bản',
+    pastLoading: 'Đang tải…',
+    pastEmpty: 'Chưa có phiên bản cũ.',
+    pastUnavailable: 'Kiểm tra kết nối rồi mở lại lịch sử phiên bản.',
+    language: 'Ngôn ngữ',
+    auto: 'Tự động',
+    help: 'Hướng dẫn',
+    close: 'Đóng',
+    installApple: 'Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.',
+    installAndroid: 'Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.',
+    download: 'Tải tệp HTML dùng ngoại tuyến',
+    browserUpdates: 'Trình duyệt kiểm tra cập nhật mỗi khi mở.',
+    updates: 'Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.',
+    downloadHelp: 'Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.',
+    fixedVersion: 'Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.',
+    author: 'TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.',
+    feedback: 'Báo lỗi / góp ý / đề xuất ứng dụng',
+    checkUpdate: 'Kiểm tra và cài đặt bản cập nhật',
+    checking: 'Đang kiểm tra…',
+    latest: 'Bạn đang dùng phiên bản mới nhất.',
+    updated: 'Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.',
+    updateFailed: 'Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.'
   },
-  "th": {
-    "name": "ไทย",
-    "pastTitle": "ประวัติเวอร์ชัน",
-    "pastCurrent": "เวอร์ชันปัจจุบัน",
-    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
-    "openPast": "เปิด",
-    "savePast": "ดาวน์โหลด",
-    "pastAll": "แสดงทุกเวอร์ชัน",
-    "pastLoading": "กำลังโหลด…",
-    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
-    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
-    "language": "ภาษา",
-    "auto": "อัตโนมัติ",
-    "help": "วิธีใช้",
-    "close": "ปิด",
-    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
-    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
-    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
-    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
-    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
-    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
-    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
-    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
-    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
-    "clear": "ล้าง",
-    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
-    "checking": "กำลังตรวจสอบ…",
-    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
-    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  th: {
+    name: 'ไทย',
+    pastTitle: 'ประวัติเวอร์ชัน',
+    pastCurrent: 'เวอร์ชันปัจจุบัน',
+    pastHint: 'เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง',
+    openPast: 'เปิด',
+    savePast: 'ดาวน์โหลด',
+    pastAll: 'แสดงทุกเวอร์ชัน',
+    pastLoading: 'กำลังโหลด…',
+    pastEmpty: 'ไม่มีเวอร์ชันเก่าให้ใช้',
+    pastUnavailable: 'ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง',
+    language: 'ภาษา',
+    auto: 'อัตโนมัติ',
+    help: 'วิธีใช้',
+    close: 'ปิด',
+    installApple: 'ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม',
+    installAndroid: 'ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ',
+    download: 'ดาวน์โหลด HTML สำหรับใช้ออฟไลน์',
+    browserUpdates: 'เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด',
+    updates: 'หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป',
+    downloadHelp: 'บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต',
+    fixedVersion: 'ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง',
+    author: 'TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย',
+    feedback: 'แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่',
+    checkUpdate: 'ตรวจสอบและติดตั้งการอัปเดต',
+    checking: 'กำลังตรวจสอบ…',
+    latest: 'คุณใช้เวอร์ชันล่าสุดแล้ว',
+    updated: 'เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป',
+    updateFailed: 'อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง'
   }
 };
+
+const messages = {};
+for (const code of Object.keys(RAW_CHROME)) {
+  const toolStrings = code === 'zh-TW' ? TOOL_ZH_TW : BASE_TOOL_EN;
+  messages[code] = {
+    ...RAW_CHROME[code],
+    ...toolStrings,
+    appTitle: APP_TITLES[code] || APP_TITLES.en
+  };
+}
 
 function matchLanguage(tag) {
   if (!tag) return;
@@ -715,73 +1744,994 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Pure local text cleaning engine (zero dependencies, browser + Node compatible).
+const TRACKING_PARAMS = new Set([
+  'fbclid', 'gclid', 'gclsrc', 'dclid', 'msclkid', 'twclid', 'ttclid', 'yclid',
+  'igshid', 'igsh', 'mc_cid', 'mc_eid', 'li_fat_id', 'wickedid', '_hsenc', '_hsmi',
+  'mkt_tok', 'oly_enc_id', 'oly_anon_id', 'spm', 'scm', 'ref_src', 'ref_url',
+  'vero_conv', 'vero_id', 'rb_clickid', 's_kwcid', 'zanpid', 'openstat', '_ga', '_gl'
+]);
+
+const DEFAULT_RULES = Object.freeze({
+  invisibleChars: true,
+  trimLines: true,
+  collapseSpaces: true,
+  collapseBlankLines: true,
+  dropAllBlankLines: false,
+  fixPdfBreaks: true,
+  stripChatMeta: false,
+  stripBullets: false,
+  cleanUrls: true,
+  dedupeLines: false,
+  widthMode: 'halfAlnum', // 'none' | 'halfAlnum' | 'halfAll' | 'fullPunct'
+  sortMode: 'none'        // 'none' | 'asc' | 'desc' | 'length'
+});
+
+const PRESETS = Object.freeze({
+  pdf: Object.freeze({
+    invisibleChars: true,
+    trimLines: true,
+    collapseSpaces: true,
+    collapseBlankLines: true,
+    dropAllBlankLines: false,
+    fixPdfBreaks: true,
+    stripChatMeta: false,
+    stripBullets: false,
+    cleanUrls: true,
+    dedupeLines: false,
+    widthMode: 'halfAlnum',
+    sortMode: 'none'
+  }),
+  line: Object.freeze({
+    invisibleChars: true,
+    trimLines: true,
+    collapseSpaces: true,
+    collapseBlankLines: true,
+    dropAllBlankLines: false,
+    fixPdfBreaks: false,
+    stripChatMeta: true,
+    stripBullets: false,
+    cleanUrls: true,
+    dedupeLines: false,
+    widthMode: 'none',
+    sortMode: 'none'
+  }),
+  list: Object.freeze({
+    invisibleChars: true,
+    trimLines: true,
+    collapseSpaces: true,
+    collapseBlankLines: false,
+    dropAllBlankLines: true,
+    fixPdfBreaks: false,
+    stripChatMeta: false,
+    stripBullets: true,
+    cleanUrls: false,
+    dedupeLines: true,
+    widthMode: 'halfAlnum',
+    sortMode: 'asc'
+  }),
+  url: Object.freeze({
+    invisibleChars: true,
+    trimLines: true,
+    collapseSpaces: false,
+    collapseBlankLines: false,
+    dropAllBlankLines: false,
+    fixPdfBreaks: false,
+    stripChatMeta: false,
+    stripBullets: false,
+    cleanUrls: true,
+    dedupeLines: false,
+    widthMode: 'none',
+    sortMode: 'none'
+  })
+});
+
+const BOOL_RULE_KEYS = [
+  'invisibleChars', 'trimLines', 'collapseSpaces', 'collapseBlankLines',
+  'dropAllBlankLines', 'fixPdfBreaks', 'stripChatMeta', 'stripBullets',
+  'cleanUrls', 'dedupeLines'
+];
+const WIDTH_MODES = new Set(['none', 'halfAlnum', 'halfAll', 'fullPunct']);
+const SORT_MODES = new Set(['none', 'asc', 'desc', 'length']);
+
+const SAMPLES = {
+  'zh-TW': {
+    pdf:
+      '本季產品\u200B評估報告（２０２６\u3000Ｑ４）\n' +
+      '所有核心功能皆已完成本機\n測試，整體運作穩定且零\n錯誤。\n\n' +
+      'We are preparing a light-\nweight static release for\n' +
+      'everyday users who need clean\ntext without uploading data.\n\n' +
+      '• 詳情請見：https://example.org/report?utm_source=pdf&utm_medium=link&fbclid=IwAR123\n' +
+      '• 本工具 100% 於瀏覽器端執行。',
+    line:
+      '2026/12/25（五）\n' +
+      '上午09:12 王小明 嗨，大家下週二   早上十點\n開會喔！\n' +
+      '已讀\n' +
+      '[09:15] 陳美玲：收到，我先整理簡報資料  謝謝\n' +
+      '下午02:40 林志豪 會議連結在這裡 https://example.org/meet?id=42&utm_source=line&igsh=abc123\n\n\n\n' +
+      '已讀',
+    list:
+      '-   王小明\n' +
+      '• 陳美玲\n' +
+      '1. 李大華\n' +
+      '2.  王小明\n\n' +
+      '* 張雅婷\n' +
+      '· 黃俊傑\n' +
+      'ＡＢＣ團隊\n' +
+      'ABC團隊',
+    url:
+      '活動頁面：https://example.org/event?utm_source=newsletter&utm_campaign=winter&fbclid=IwAR999&id=2026#schedule\n' +
+      '商品介紹（參考）：https://shop.example.org/item/88?gclid=EAIaIQob&color=sage&mc_cid=spring\n' +
+      '影片教學：https://youtu.be/dQw4w9WgXcQ?si=shareToken123&t=45\n' +
+      '貼文連結：https://www.instagram.com/p/C12345/?igsh=MzRlODBiNWFlZA=='
+  },
+  en: {
+    pdf:
+      'Quarterly Usability Summary\u200B (２０２６\u3000Q4)\n' +
+      'All core workflows passed lo-\ncal verification with zero\n' +
+      'network requests and fast\nstartup.\n\n' +
+      '• Details: https://example.org/report?utm_source=pdf&utm_medium=doc&fbclid=IwAR123\n' +
+      '• Your pasted text stays strictly in browser memory.',
+    line:
+      '2026/12/25 (Fri)\n' +
+      '[09:12] Alex: Hey team,   Tuesday 10am sync is confirmed.\n' +
+      'Read\n' +
+      '09:15 Maya: Got it, updating the slides now   thanks!\n' +
+      '14:40 Sam: Meeting link https://example.org/meet?id=42&utm_source=chat&igsh=abc123\n\n\n\n' +
+      'Read',
+    list:
+      '-   Banana\n' +
+      '• Apple\n' +
+      '1. Cherry\n' +
+      '2.  Banana\n\n' +
+      '* Ａｌｐｈａ\n' +
+      '· Alpha\n' +
+      '- Date',
+    url:
+      'Event page: https://example.org/event?utm_source=newsletter&utm_campaign=winter&fbclid=IwAR999&id=2026#schedule\n' +
+      'Product (ref): https://shop.example.org/item/88?gclid=EAIaIQob&color=sage&mc_cid=spring\n' +
+      'Video guide: https://youtu.be/dQw4w9WgXcQ?si=shareToken123&t=45\n' +
+      'Social post: https://www.instagram.com/p/C12345/?igsh=MzRlODBiNWFlZA=='
+  }
+};
+
+function sanitizeRules(input) {
+  const out = { ...DEFAULT_RULES };
+  if (!input || typeof input !== 'object') return out;
+  for (const key of BOOL_RULE_KEYS) {
+    if (typeof input[key] === 'boolean') out[key] = input[key];
+  }
+  if (WIDTH_MODES.has(input.widthMode)) out.widthMode = input.widthMode;
+  if (SORT_MODES.has(input.sortMode)) out.sortMode = input.sortMode;
+  return out;
+}
+
+function detectPreset(rules) {
+  const r = sanitizeRules(rules);
+  for (const [id, preset] of Object.entries(PRESETS)) {
+    const sameBool = BOOL_RULE_KEYS.every(k => r[k] === preset[k]);
+    if (sameBool && r.widthMode === preset.widthMode && r.sortMode === preset.sortMode) return id;
+  }
+  return 'custom';
+}
+
+const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const LIST_OR_STRUCT_RE = /^(?:[-*+•·▸▹▪▫–—]\s+|\d+[.)、]\s+|[（(]?[一二三四五六七八九十百千\d]+[）)、.)]\s+|#{1,6}\s+|>\s*|```|\|)/;
+const TERMINAL_END_RE = /[。！？；：.!?;:][」』”’)"'）\]】]*$/;
+
+function cleanInvisibleChars(text) {
+  let removed = 0;
+  // Strip BOM, zero-width space/joiner (ZWSP, WJ), soft hyphen, and ASCII control chars (keep \t and \n).
+  const stripped = text.replace(/[\uFEFF\u200B\u2060\u00AD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, () => {
+    removed++;
+    return '';
+  });
+  // Convert non-breaking and exotic spaces to plain ASCII space (keep \u3000 for width conversion).
+  const spaced = stripped.replace(/[\u00A0\u2002-\u200A\u202F\u205F]/g, ' ');
+  return { text: spaced, removed };
+}
+
+function normalizeScriptWidth(text, mode) {
+  if (mode === 'none') return text;
+  if (mode === 'halfAlnum') {
+    return text
+      .replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/\u3000/g, ' ');
+  }
+  if (mode === 'halfAll') {
+    return text
+      .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/\u3000/g, ' ')
+      .replace(/。/g, '.')
+      .replace(/，/g, ',')
+      .replace(/、/g, ',')
+      .replace(/；/g, ';')
+      .replace(/：/g, ':')
+      .replace(/！/g, '!')
+      .replace(/？/g, '?')
+      .replace(/（/g, '(')
+      .replace(/）/g, ')');
+  }
+  if (mode === 'fullPunct') {
+    const map = { ',': '，', '.': '。', '!': '！', '?': '？', ':': '：', ';': '；', '(': '（', ')': '）' };
+    // Avoid touching URLs (ASCII URL body only; peel trailing prose punctuation right before CJK/space).
+    return text.replace(/(https?:\/\/[\x21-\x7E]+?)(?=[,.!?:;)]*(?:[\s\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]|$))|([,.!?:;()])/g, (whole, url, p, idx, src) => {
+      if (url) return url;
+      const prev = src[idx - 1] || '';
+      const next = src[idx + 1] || '';
+      if (p === '.' && /\d/.test(prev) && /\d/.test(next)) return p;
+      if (p === ':' && /\d/.test(prev) && /\d/.test(next)) return p;
+      if (p === ',' && /\d/.test(prev) && /\d/.test(next)) return p;
+      if (CJK_RE.test(prev) || CJK_RE.test(next) || ((p === '(' || p === ')') && CJK_RE.test(src.slice(Math.max(0, idx - 6), idx + 7)))) {
+        return map[p];
+      }
+      return p;
+    });
+  }
+  return text;
+}
+
+function stripChatMetadata(text) {
+  const lines = text.split('\n');
+  const out = [];
+  for (const raw of lines) {
+    let line = raw;
+    const trimmed = line.trim();
+    // Drop standalone read markers and standalone date divider lines.
+    if (/^(?:已讀(?:\s*\d+)?|Read(?:\s+\d+)?)$/i.test(trimmed)) continue;
+    if (/^\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2}(?:\s*[（(][^)）]{1,4}[)）]|\s+星期[一二三四五六日天]|\s+[A-Za-z]{3,9})?$/.test(trimmed)) continue;
+    if (/^\d{4}年\d{1,2}月\d{1,2}日(?:\s*[（(][^)）]{1,4}[)）])?$/.test(trimmed)) continue;
+    // Strip leading bracketed timestamps: "[09:15] Alex: " / "[上午09:15] 王小明："
+    line = line.replace(/^\[\s*(?:(?:上午|下午|AM|PM)\s*)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?\s*\]\s*/i, '');
+    // Strip leading full datetime prefix: "2026/12/25 14:32 Name: "
+    line = line.replace(/^\d{4}[\/.\-]\d{1,2}[\/.\-]\d{1,2}\s+(?:(?:上午|下午)\s*)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?\s+/i, '');
+    // Strip leading plain time prefix: "上午09:12 王小明 " or "09:15 Maya: "
+    line = line.replace(/^(?:(?:上午|下午)\s*)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?\s+/i, '');
+    // Strip short sender label followed by colon when time prefix was present or bracketed.
+    if (line !== raw) {
+      line = line.replace(/^([^\s:：]{1,24})\s*[:：]\s*/, '');
+      // LINE desktop copy format: "上午09:12 王小明 內文" (single space after short CJK/Latin name)
+      if (/^[\u4e00-\u9fffA-Za-z0-9_.\-]{1,12}\s+\S/.test(line) && !/^https?:\/\//.test(line)) {
+        const afterName = line.replace(/^([\u4e00-\u9fff]{2,5}|[A-Za-z][A-Za-z0-9_.\-]{0,14})\s+/, '');
+        if (afterName !== line) line = afterName;
+      }
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+function stripBulletPrefixes(text) {
+  return text.split('\n').map(line =>
+    line.replace(/^(\s*)(?:[-*+•·▸▹▪▫–—]\s+|\[\s*[xX ]\s*\]\s+|\d+[.)、]\s+|[（(]\d+[）)]\s*)/, '$1')
+  ).join('\n');
+}
+
+function fixPdfLineBreaks(text) {
+  const lines = text.split('\n');
+  const out = [];
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (/^```/.test(trimmed)) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence || trimmed === '') {
+      out.push(trimmed === '' ? '' : line);
+      continue;
+    }
+    if (out.length === 0 || out[out.length - 1] === '') {
+      out.push(line);
+      continue;
+    }
+    const prev = out[out.length - 1];
+    const prevTrim = prev.trimEnd();
+    if (
+      LIST_OR_STRUCT_RE.test(trimmed) ||
+      /^```/.test(prevTrim) ||
+      TERMINAL_END_RE.test(prevTrim)
+    ) {
+      out.push(line);
+      continue;
+    }
+    // Rejoin hyphenated Latin word broken across PDF lines: "light-\nweight" -> "lightweight"
+    if (/[A-Za-z]-$/.test(prevTrim) && /^[a-z]/.test(trimmed)) {
+      out[out.length - 1] = prevTrim.slice(0, -1) + trimmed;
+      continue;
+    }
+    const lastChar = prevTrim[prevTrim.length - 1] || '';
+    const firstChar = trimmed[0] || '';
+    const needSpace = !(CJK_RE.test(lastChar) && CJK_RE.test(firstChar));
+    out[out.length - 1] = prevTrim + (needSpace ? ' ' : '') + trimmed;
+  }
+  return out.join('\n');
+}
+
+function shouldStripParam(key, host) {
+  const k = key.toLowerCase();
+  if (k.startsWith('utm_')) return true;
+  if (TRACKING_PARAMS.has(k)) return true;
+  if ((host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com' || host === 'youtu.be' || host.endsWith('.spotify.com') || host === 'open.spotify.com') && k === 'si') {
+    return true;
+  }
+  if ((host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com') && k === 'feature') {
+    return true;
+  }
+  if ((host === 'x.com' || host === 'twitter.com' || host === 'www.twitter.com' || host === 'mobile.twitter.com') && (k === 's' || k === 't')) {
+    return true;
+  }
+  return false;
+}
+
+function stripTrackingUrls(text) {
+  let strippedCount = 0;
+  const cleaned = text.replace(/https?:\/\/[^\s<>"{}|\\^`]+/gi, rawUrl => {
+    // Peel trailing prose punctuation outside the URL.
+    let urlPart = rawUrl;
+    let suffix = '';
+    while (urlPart.length > 0 && /[.,;:!?)\]）】」』”’。，；：！？、]$/.test(urlPart)) {
+      suffix = urlPart[urlPart.length - 1] + suffix;
+      urlPart = urlPart.slice(0, -1);
+    }
+    let parsed;
+    try {
+      parsed = new URL(urlPart);
+    } catch {
+      return rawUrl;
+    }
+    const host = parsed.hostname.toLowerCase();
+    const kept = [];
+    let removedHere = 0;
+    for (const [k, v] of parsed.searchParams.entries()) {
+      if (shouldStripParam(k, host)) {
+        removedHere++;
+      } else {
+        kept.push([k, v]);
+      }
+    }
+    if (!removedHere) return rawUrl;
+    strippedCount += removedHere;
+    const base = parsed.origin + parsed.pathname;
+    const query = kept.length
+      ? '?' + kept.map(([k, v]) => encodeURIComponent(k) + (v === '' ? '' : '=' + encodeURIComponent(v))).join('&')
+      : '';
+    return base + query + parsed.hash + suffix;
+  });
+  return { text: cleaned, strippedCount };
+}
+
+function cleanText(input, rawRules) {
+  const rules = sanitizeRules(rawRules);
+  const original = String(input ?? '').replace(/\r\n?/g, '\n');
+  let text = original;
+  let invisibleRemoved = 0;
+  let trackingRemoved = 0;
+  let duplicatesRemoved = 0;
+
+  if (rules.invisibleChars) {
+    const res = cleanInvisibleChars(text);
+    text = res.text;
+    invisibleRemoved = res.removed;
+  }
+  if (rules.stripChatMeta) {
+    text = stripChatMetadata(text);
+  }
+  if (rules.widthMode !== 'none') {
+    text = normalizeScriptWidth(text, rules.widthMode);
+  }
+  if (rules.fixPdfBreaks) {
+    text = fixPdfLineBreaks(text);
+  }
+  if (rules.stripBullets) {
+    text = stripBulletPrefixes(text);
+  }
+  if (rules.collapseSpaces) {
+    text = text.split('\n').map(line => line.replace(/[ \t]{2,}/g, ' ')).join('\n');
+  }
+  if (rules.trimLines) {
+    text = text.split('\n').map(line => line.replace(/^[\t \u3000]+|[\t \u3000]+$/g, '')).join('\n');
+  }
+  if (rules.cleanUrls) {
+    const res = stripTrackingUrls(text);
+    text = res.text;
+    trackingRemoved = res.strippedCount;
+  }
+  if (rules.dropAllBlankLines) {
+    text = text.split('\n').filter(line => line.trim() !== '').join('\n');
+  } else if (rules.collapseBlankLines) {
+    text = text.replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+  }
+  if (rules.dedupeLines) {
+    const seen = new Set();
+    const lines = [];
+    for (const line of text.split('\n')) {
+      if (line.trim() === '') {
+        lines.push(line);
+        continue;
+      }
+      const key = line.trim().toLocaleLowerCase();
+      if (seen.has(key)) {
+        duplicatesRemoved++;
+        continue;
+      }
+      seen.add(key);
+      lines.push(line);
+    }
+    text = lines.join('\n');
+  }
+  if (rules.sortMode !== 'none') {
+    const lines = text.split('\n').filter(line => line.trim() !== '');
+    if (rules.sortMode === 'asc') {
+      lines.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+    } else if (rules.sortMode === 'desc') {
+      lines.sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' }));
+    } else if (rules.sortMode === 'length') {
+      lines.sort((a, b) => a.length - b.length || a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+    }
+    text = lines.join('\n');
+  }
+
+  const inChars = Array.from(original).length;
+  const outChars = Array.from(text).length;
+  const inLines = original === '' ? 0 : original.split('\n').length;
+  const outLines = text === '' ? 0 : text.split('\n').length;
+
+  return {
+    output: text,
+    stats: {
+      inChars,
+      outChars,
+      charDelta: outChars - inChars,
+      inLines,
+      outLines,
+      lineDelta: outLines - inLines,
+      invisibleRemoved,
+      trackingRemoved,
+      duplicatesRemoved,
+      changed: text !== original
+    }
+  };
+}
+
+// Lightweight line diff (LCS-bounded fallback for huge inputs to stay snappy).
+function computeLineDiff(beforeText, afterText) {
+  const a = beforeText === '' ? [] : String(beforeText).replace(/\r\n?/g, '\n').split('\n');
+  const b = afterText === '' ? [] : String(afterText).replace(/\r\n?/g, '\n').split('\n');
+  if (a.length === 0 && b.length === 0) return [];
+  if (a.length * b.length > 40000) {
+    const out = [];
+    const max = Math.max(a.length, b.length);
+    for (let i = 0; i < max; i++) {
+      if (i < a.length && i < b.length && a[i] === b[i]) {
+        out.push({ type: 'same', text: a[i] });
+      } else {
+        if (i < a.length) out.push({ type: 'del', text: a[i] });
+        if (i < b.length) out.push({ type: 'add', text: b[i] });
+      }
+    }
+    return out;
+  }
+  const n = a.length, m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      out.push({ type: 'same', text: a[i] });
+      i++; j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      out.push({ type: 'del', text: a[i] });
+      i++;
+    } else {
+      out.push({ type: 'add', text: b[j] });
+      j++;
+    }
+  }
+  while (i < n) out.push({ type: 'del', text: a[i++] });
+  while (j < m) out.push({ type: 'add', text: b[j++] });
+  return out;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    DEFAULT_RULES,
+    PRESETS,
+    BOOL_RULE_KEYS,
+    SAMPLES,
+    sanitizeRules,
+    detectPreset,
+    cleanText,
+    computeLineDiff
+  };
+}
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'text-cleaner.language';
+const LANG_KEY = 'text-cleaner.language';
+const STATE_KEY = 'text-cleaner.state';
+const SCHEMA_VERSION = 1;
+
+const RULE_CHECKBOX_MAP = [
+  ['ruleInvisible', 'invisibleChars'],
+  ['ruleTrimLines', 'trimLines'],
+  ['ruleCollapseSpaces', 'collapseSpaces'],
+  ['ruleCollapseBlanks', 'collapseBlankLines'],
+  ['ruleDropBlanks', 'dropAllBlankLines'],
+  ['ruleFixPdf', 'fixPdfBreaks'],
+  ['ruleStripChat', 'stripChatMeta'],
+  ['ruleStripBullets', 'stripBullets'],
+  ['ruleCleanUrls', 'cleanUrls'],
+  ['ruleDedupe', 'dedupeLines']
+];
+
+const PRESET_BUTTONS = ['presetPdf', 'presetLine', 'presetList', 'presetUrl'];
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
+const toastMsg = el('toastMsg');
+const toastAction = el('toastAction');
+const inputText = el('inputText');
+const outputText = el('outputText');
+const diffView = el('diffView');
+const statsBar = el('statsBar');
+const rulesPanel = el('rulesPanel');
+const errorBanner = el('errorBanner');
+const selectWidth = el('selectWidth');
+const selectSort = el('selectSort');
+
 let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
-  if (!toast) return;
+let toastHandler = null;
+let viewMode = 'result'; // 'result' | 'diff'
+let lastClearedText = '';
+let lastCleanedOutput = '';
+let currentPresetId = 'pdf';
+let rules = { ...DEFAULT_RULES };
+
+function safeParseJson(raw) {
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function loadPreferences() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return;
+    const parsed = safeParseJson(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== SCHEMA_VERSION) return;
+    rules = sanitizeRules(parsed.rules);
+    currentPresetId = detectPreset(rules);
+  } catch {
+    rules = { ...DEFAULT_RULES };
+    currentPresetId = 'pdf';
+  }
+}
+
+function savePreferences() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      rules
+    }));
+  } catch { /* Ignore quota or private-mode storage restrictions. */ }
+}
+
+function activeLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tMap() {
+  return messages[activeLang()] || messages.en;
+}
+
+function showToast(message, options = {}) {
+  if (!toast || !toastMsg) return;
+  const durationMs = options.durationMs ?? 1800;
   clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
+  toastMsg.textContent = String(message ?? '');
+  if (options.actionLabel && typeof options.onAction === 'function') {
+    toastAction.textContent = options.actionLabel;
+    toastAction.hidden = false;
+    toastHandler = options.onAction;
+  } else {
+    toastAction.hidden = true;
+    toastHandler = null;
+  }
   if (typeof toast.showPopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
     try { toast.showPopover(); } catch {}
   }
   toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
+  toastTimer = setTimeout(hideToast, durationMs);
 }
+
+function hideToast() {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.classList.remove('show');
+  toastHandler = null;
+  if (toastAction) toastAction.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+if (toastAction) {
+  toastAction.onclick = () => {
+    const fn = toastHandler;
+    hideToast();
+    if (fn) fn();
+  };
+}
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+try { choice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
 el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = activeLang();
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle;
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  inputText.placeholder = t.inputPlaceholder;
+  outputText.placeholder = t.outputPlaceholder;
+  diffView.setAttribute('aria-label', t.viewDiff);
   const fb = el('feedback');
   if (fb) {
     const ver = typeof RELEASE === 'string' ? RELEASE : '';
     const params = new URLSearchParams({ app: 'text-cleaner', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  renderAll();
 }
+
+function syncRuleControls() {
+  for (const [id, key] of RULE_CHECKBOX_MAP) {
+    el(id).checked = Boolean(rules[key]);
+  }
+  selectWidth.value = rules.widthMode;
+  selectSort.value = rules.sortMode;
+  currentPresetId = detectPreset(rules);
+  for (const id of PRESET_BUTTONS) {
+    const btn = el(id);
+    btn.setAttribute('aria-pressed', btn.dataset.preset === currentPresetId ? 'true' : 'false');
+  }
+  const t = tMap();
+  const presetLabelMap = {
+    pdf: t.presetPdf,
+    line: t.presetLine,
+    list: t.presetList,
+    url: t.presetUrl,
+    custom: t.presetCustom
+  };
+  el('presetBadge').textContent = presetLabelMap[currentPresetId] || t.presetCustom;
+  let activeCount = 0;
+  for (const [, key] of RULE_CHECKBOX_MAP) {
+    if (rules[key]) activeCount++;
+  }
+  if (rules.widthMode !== 'none') activeCount++;
+  if (rules.sortMode !== 'none') activeCount++;
+  el('activeRulesCount').textContent = activeCount + ' ' + t.rulesActiveSuffix;
+}
+
+function appendStatChip(parent, label, mainText, deltaText) {
+  const chip = document.createElement('span');
+  chip.className = 'stat-chip';
+  const lbl = document.createTextNode(label + ' ');
+  chip.appendChild(lbl);
+  const strong = document.createElement('strong');
+  strong.textContent = mainText;
+  chip.appendChild(strong);
+  if (deltaText) {
+    const delta = document.createElement('span');
+    delta.className = 'stat-delta';
+    delta.textContent = ' ' + deltaText;
+    chip.appendChild(delta);
+  }
+  parent.appendChild(chip);
+}
+
+function formatSigned(n) {
+  if (n > 0) return '(+' + n + ')';
+  if (n < 0) return '(' + n + ')';
+  return '';
+}
+
+function renderStats(stats, hasInput) {
+  const t = tMap();
+  statsBar.replaceChildren();
+  if (!hasInput) {
+    const idle = document.createElement('span');
+    idle.textContent = t.statsEmpty;
+    statsBar.appendChild(idle);
+    return;
+  }
+  appendStatChip(statsBar, t.statsChars, stats.inChars + ' → ' + stats.outChars, formatSigned(stats.charDelta));
+  appendStatChip(statsBar, t.statsLines, stats.inLines + ' → ' + stats.outLines, formatSigned(stats.lineDelta));
+  if (stats.trackingRemoved > 0) {
+    appendStatChip(statsBar, t.statsTracking, '−' + stats.trackingRemoved);
+  }
+  if (stats.duplicatesRemoved > 0) {
+    appendStatChip(statsBar, t.statsDupes, '−' + stats.duplicatesRemoved);
+  }
+  if (stats.invisibleRemoved > 0) {
+    appendStatChip(statsBar, t.statsInvis, '−' + stats.invisibleRemoved);
+  }
+  if (!stats.changed) {
+    const note = document.createElement('span');
+    note.textContent = '· ' + t.statsNoChange;
+    statsBar.appendChild(note);
+  }
+}
+
+function renderDiff(before, after) {
+  const t = tMap();
+  diffView.replaceChildren();
+  if (!before) {
+    const empty = document.createElement('div');
+    empty.className = 'diff-empty';
+    empty.textContent = t.diffEmpty;
+    diffView.appendChild(empty);
+    return;
+  }
+  if (before.replace(/\r\n?/g, '\n') === after) {
+    const same = document.createElement('div');
+    same.className = 'diff-empty';
+    same.textContent = t.diffIdentical;
+    diffView.appendChild(same);
+    return;
+  }
+  const rows = computeLineDiff(before, after);
+  const frag = document.createDocumentFragment();
+  for (const row of rows) {
+    const line = document.createElement('div');
+    line.className = 'diff-line' + (row.type === 'del' ? ' diff-del' : row.type === 'add' ? ' diff-add' : '');
+    const mark = document.createElement('span');
+    mark.className = 'diff-mark';
+    mark.textContent = row.type === 'del' ? '−' : row.type === 'add' ? '+' : ' ';
+    const content = document.createElement('span');
+    content.textContent = row.text === '' ? ' ' : row.text;
+    line.append(mark, content);
+    frag.appendChild(line);
+  }
+  diffView.appendChild(frag);
+}
+
+function renderViewSwitch() {
+  const isDiff = viewMode === 'diff';
+  el('viewResult').setAttribute('aria-pressed', isDiff ? 'false' : 'true');
+  el('viewDiff').setAttribute('aria-pressed', isDiff ? 'true' : 'false');
+  outputText.hidden = isDiff;
+  diffView.hidden = !isDiff;
+}
+
+function renderAll() {
+  syncRuleControls();
+  const raw = inputText.value;
+  const { output, stats } = cleanText(raw, rules);
+  lastCleanedOutput = output;
+  outputText.value = output;
+  renderStats(stats, raw.length > 0);
+  renderViewSwitch();
+  if (viewMode === 'diff') renderDiff(raw, output);
+}
+
+function applyPreset(presetId) {
+  if (!Object.hasOwn(PRESETS, presetId)) return;
+  rules = { ...PRESETS[presetId] };
+  currentPresetId = presetId;
+  savePreferences();
+  renderAll();
+}
+
+async function copyString(text) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.setAttribute('readonly', '');
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+    const ok = document.execCommand('copy');
+    temp.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
+// Event bindings
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(LANG_KEY, choice);
+    else localStorage.removeItem(LANG_KEY);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+el('help').onclick = () => dialog.showModal();
+inputText.oninput = () => renderAll();
+
+for (const id of PRESET_BUTTONS) {
+  el(id).onclick = () => applyPreset(el(id).dataset.preset);
+}
+
+for (const [id, key] of RULE_CHECKBOX_MAP) {
+  el(id).onchange = () => {
+    rules[key] = el(id).checked;
+    // Keep mutually exclusive blank-line rules intuitive.
+    if (key === 'dropAllBlankLines' && rules.dropAllBlankLines) rules.collapseBlankLines = false;
+    if (key === 'collapseBlankLines' && rules.collapseBlankLines) rules.dropAllBlankLines = false;
+    savePreferences();
+    renderAll();
+  };
+}
+selectWidth.onchange = () => {
+  rules.widthMode = selectWidth.value;
+  savePreferences();
+  renderAll();
+};
+selectSort.onchange = () => {
+  rules.sortMode = selectSort.value;
+  savePreferences();
+  renderAll();
+};
+
+el('viewResult').onclick = () => {
+  viewMode = 'result';
+  renderViewSwitch();
+};
+el('viewDiff').onclick = () => {
+  viewMode = 'diff';
+  renderViewSwitch();
+  renderDiff(inputText.value, lastCleanedOutput);
+};
+
+el('btnSample').onclick = () => {
+  const t = tMap();
+  const langKey = activeLang() === 'zh-TW' ? 'zh-TW' : 'en';
+  const presetKey = Object.hasOwn(SAMPLES[langKey], currentPresetId) ? currentPresetId : 'pdf';
+  inputText.value = SAMPLES[langKey][presetKey];
+  renderAll();
+  showToast(t.sampleLoaded);
+};
+
+el('btnPaste').onclick = async () => {
+  const t = tMap();
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      throw Error('Clipboard API unavailable');
+    }
+    const text = await navigator.clipboard.readText();
+    inputText.value = text;
+    renderAll();
+    showToast(t.pasted);
+  } catch {
+    inputText.focus();
+    showToast(t.pasteFailed, { durationMs: 2600 });
+  }
+};
+
+el('btnClear').onclick = () => {
+  const t = tMap();
+  if (!inputText.value) return;
+  lastClearedText = inputText.value;
+  inputText.value = '';
+  renderAll();
+  showToast(t.cleared, {
+    durationMs: 4500,
+    actionLabel: t.undoBtn,
+    onAction: () => {
+      inputText.value = lastClearedText;
+      lastClearedText = '';
+      renderAll();
+      showToast(t.restored);
+    }
+  });
+};
+
+el('btnCopy').onclick = async () => {
+  const t = tMap();
+  if (!lastCleanedOutput) {
+    showToast(t.nothingToCopy);
+    return;
+  }
+  const ok = await copyString(lastCleanedOutput);
+  showToast(ok ? t.copied : t.copyFailed, { durationMs: ok ? 1800 : 2800 });
+};
+
+el('shareTool').onclick = async () => {
+  const t = tMap();
+  const baseUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/text-cleaner/'
+    : location.origin + location.pathname;
+  const sharePayload = {
+    title: t.appTitle,
+    text: t.shareText,
+    url: baseUrl
+  };
+  try {
+    if (typeof navigator.share === 'function') {
+      await navigator.share(sharePayload);
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  const ok = await copyString(t.shareText + '\n' + baseUrl);
+  showToast(ok ? t.shareCopied : t.copyFailed, { durationMs: 2200 });
+};
+
+el('btnErrorReset').onclick = () => {
+  try { localStorage.removeItem(STATE_KEY); } catch {}
+  rules = { ...DEFAULT_RULES };
+  currentPresetId = 'pdf';
+  inputText.value = '';
+  errorBanner.hidden = true;
+  renderAll();
+};
+
+document.addEventListener('keydown', event => {
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT';
+  if (!typing && event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey && !dialog.open) {
+    event.preventDefault();
+    dialog.showModal();
+  }
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'c' && lastCleanedOutput) {
+    event.preventDefault();
+    el('btnCopy').click();
+  }
+});
+
+// Global error escape hatch (never leave users on a dead screen).
+window.addEventListener('error', () => {
+  if (errorBanner) errorBanner.hidden = false;
+});
+window.addEventListener('unhandledrejection', () => {
+  if (errorBanner) errorBanner.hidden = false;
+});
+
+// Initial responsive default: rules open on wide screens, collapsed on phone for clean first screen.
+if (rulesPanel && typeof window.matchMedia === 'function') {
+  rulesPanel.open = window.matchMedia('(min-width: 860px)').matches;
+}
+
+loadPreferences();
+translate();
 </script>
 </body>
 </html>

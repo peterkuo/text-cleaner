@@ -1,41 +1,68 @@
 # text-cleaner 接手紀錄
 
+## 目前狀態（2026-12-26）
+
+- **狀態**：**已完成本機交付與驗收，待 GH 發布員統一建倉發布**。
+- **版號**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`）。
+- **分支與遠端**：本機獨立 Git 倉 `main` 分支（**尚未建立 GitHub 遠端倉、未 push、未啟用 Pages、未投遞 `directory-queue`**，嚴守新 App 首發 GH 單線解耦原則）。
+- **Local 清單**：已登記 `catalog.mjs --add text-cleaner`。
+
+## 待 GH 發布員接手資訊
+
+- **目標儲存庫**：`peterkuo/text-cleaner`（公開、純靜態 `main` 根目錄部署 GitHub Pages）
+- **預計正式網址**：`https://peterkuo.github.io/text-cleaner/`
+- **英文 About 建議**：`Clean broken PDF lines, chat timestamps, duplicate rows, stray spaces and URL tracking parameters 100% locally in your browser.`
+- **18 語公開清單名稱**：已於 `tools/directory-names.json` 填齊並通過 `validateDirectoryNames`。
+- **公開清單分類與標記**：文字／日常工具；通用型工具（無硬地區限定，**不加** `data-region`），同步加上低調 `Beta` 標籤。
+- **單線發布步驟**：確認本機工作區乾淨 → 建倉並推送 `main` → 啟用 Pages → 驗證正式站 `index.html`、`version.js`、`offline.html` 與 GoatCounter `/text-cleaner/` → 投遞 `directory-queue`。
+
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-26（依使用者全權授權建立全新 Beta 首版）。
+- **主要裝置**：全裝置工具（行動裝置 `390×844` 首屏完整涵蓋 4 預設、輸入區、統計、結果區、複製結果與規則折疊開關；桌面 `1280×800` 雙欄並排輸入／輸出且規則面板預設展開）。
+- **分類與例外**：
+  - (C) 通用型工具，不標記 `data-region`。
+  - **Beta 首版語系策略**：`zh-TW` 與 `en` 提供完整介面與範例文字，其餘 16 語系保留在地化 Help／更新／授權／回饋文案並安全回退英文操作介面；`tools/directory-names.json` 已填齊 18 語簡短在地名稱。轉正（移除 Beta）前應補齊其餘 16 語工具 UI 翻譯並通過 5 角色黑盒假人驗貨（Persona QA）。
+  - **R053 分享二分**：純個人即時工具，分享按鈕收進「？」說明頁頂端，只分享工具網址與簡介，不含使用者文字。
+  - **R098 / R099**：全域 `#toast` 使用 Top Layer `popover="manual"`；「清空」提供 4.5 秒可點擊「復原」按鈕，且視覺使用低調赭紅區別於主綠色「複製結果」。
+  - **R100 頂列減肥**：語言選單 `#language` 與分享鍵 `#shareTool` 收折於「？」頂端，頂列維持極簡 `標題 + v001 · Beta by TaiOne + ?`。
+  - **離線白名單與 R042 協調**：`offline.html` 僅放行 `https://peterkuo.github.io/webApps/feedback/?...` 前綴以符合 `publishing.md` 嚴格離線檢查；公開清單連結 `#moreApps`（`https://peterkuo.github.io/webApps/`）由 `site.js` 於線上／已安裝版掛載於說明底部。
 
-## 預覽編號
+## 核心檔案分工與資料保存
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `cleaner.js`：純本機文字清理引擎（無外部依賴，瀏覽器與 Node 共用），含 4 預設、10 項布林規則、2 項模式選單（全半形與排序）、範例文字與 LCS 行差異計算。
+- `app.js`：UI 狀態、安全 `localStorage`（`text-cleaner.state`，`schemaVersion: 1`，**僅儲存清理規則偏好與 `text-cleaner.language` 語系，絕不儲存貼上之私人文字**）、Top Layer Toast/Undo、鍵盤快捷鍵與全域錯誤逃生橫幅。
+- `index.html` / `style.css` / `locales.js`：極簡無印紙感介面、等寬數字防抖動、18 語字典（`zh-TW`/`en` 完整 + 16 語回退）。
+- `site.js`：SW 註冊與手動更新保護（有草稿時不自動重載）、線上版 R042 目錄連結、GoatCounter `/text-cleaner/` 統計。
+- `tools/icons.mjs`：專案專屬深森林綠幾何文字行＋勾選圖示（`icons/app-{180,192,512}.png`）。
+- `tools/verify.mjs`：涵蓋範本 19 項規範檢查＋`cleaner.js` 核心演算法單元測試。
+- `offline.html`：由 `node tools/offline.mjs`／`node tools/prepare-preview.mjs` 產生之單檔離線版。
 
-## 歷史版本
+## 本機預覽、測試與驗收指令
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+node ../webapp-kit/tools/stability-lint.mjs text-cleaner
+node ../webapp-kit/tools/stability-smoke.mjs text-cleaner
+```
 
-## 正式站瀏覽統計
+## 已測項目與結果（2026-12-26）
 
-- 使用 taione 的 GoatCounter，限定正式站 /text-cleaner/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- `node tools/prepare-preview.mjs`：`Preview v001`，已重建 `offline.html`。
+- `node --test tools/verify.mjs`：**25/25 PASS**（含 19 項範本規範檢查、18 語 `directory-names.json` 驗證、`offline.html` 嚴格許願箱白名單驗證、以及 6 組 `cleaner.js` 核心演算法單元測試）。
+- `node ../webapp-kit/tools/stability-lint.mjs text-cleaner --strict`：**PASS（0 error, 0 warn）**。
+- `node ../webapp-kit/tools/stability-smoke.mjs text-cleaner`（經 `concurrency-gate.mjs` 排隊）：**PASS（5/5 gates）**。
+- 深度無頭瀏覽器 CDP 巡檢（經 `concurrency-gate.mjs`）：
+  - 手機 `390×844`：11 個可見控制項全過 Hit-Test、零水平溢位、主按鈕「複製結果」底部 `717px`（`.seg-btn` 隨後補齊至 `44px` 後仍完整落於首屏內）、頁首顯示 `v001 · Beta by TaiOne`。
+  - 互動流程：載入範例（`260 → 209 (−51)` 字元、`12 → 6 (−6)` 行、追蹤碼 `−3`、隱形字元 `−1`）→ 切換差異檢視（`del: 9, add: 3`）→ 清空觸發 Top Layer 復原 Toast → 點擊復原完整還原 `260` 字元。
+  - 語系切換：`zh-TW`（`文字清潔器`、`ltr`）、`de`（`Textbereiniger`、`ltr`）、`ar`（`منظف النصوص`、`rtl`）對話框與主頁均零溢位，許願箱網址帶正確 `?app=text-cleaner&v=v001&lang=...`。
+  - 桌面 `1280×800`：規則面板預設展開、零溢位。
+  - `file://` 實開 `offline.html`：離線載入與清理正常、僅保留 `#feedback` 外部連結、零 `console.error`/`pageerror`。
 
-## 共用測試清單
+## 已知限制與下一步
 
-依 webapp-kit 的 publishing.md 把 text-cleaner 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+1. **Beta 轉正待辦**：補齊其餘 16 語系工具控制項翻譯，並執行 5 角色黑盒假人驗貨（Persona QA）。
+2. **實機待測**：iPhone Safari / iPadOS 主畫面加入與手動更新、Android Chrome 安裝與剪貼簿權限行為、軟鍵盤彈出時輸入區捲動表現。
+3. **LINE／PDF 格式邊界**：特殊 PDF 多欄排版與自訂聊天 App 格式尚未納入，可視後續使用者回饋（許願箱）迭代強化。

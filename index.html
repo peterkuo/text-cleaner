@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="text-cleaner — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Text Cleaner — clean broken PDF lines, chat timestamps, duplicate rows, stray spaces and URL tracking parameters 100% locally.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="text-cleaner">
-  <meta property="og:description" content="text-cleaner — a simple offline counter for phones, tablets and desktops.">
-  <title>text-cleaner</title>
+  <meta property="og:title" content="Text Cleaner">
+  <meta property="og:description" content="Clean broken PDF lines, chat timestamps, duplicate rows, stray spaces and URL tracking parameters locally with zero uploads.">
+  <title>Text Cleaner</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./cleaner.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,24 +26,148 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">text-cleaner</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="app-header">
+      <div class="title-group">
+        <h1 id="appTitle" data-text="appTitle">Text Cleaner</h1>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="author-tag">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="errorTitle">Something went wrong while updating the view.</span>
+      <button id="btnErrorReset" type="button" data-text="errorReset">Reset rules &amp; reload</button>
+    </div>
+
+    <div class="preset-strip" role="group" aria-label="Presets">
+      <button id="presetPdf" class="preset-btn" type="button" data-preset="pdf" aria-pressed="true">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h10M5 17h14"/></svg>
+        <span data-text="presetPdf">PDF Lines</span>
+      </button>
+      <button id="presetLine" class="preset-btn" type="button" data-preset="line" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H9l-5 4V6z"/></svg>
+        <span data-text="presetLine">Chat Copy</span>
+      </button>
+      <button id="presetList" class="preset-btn" type="button" data-preset="list" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/></svg>
+        <span data-text="presetList">List Dedupe</span>
+      </button>
+      <button id="presetUrl" class="preset-btn" type="button" data-preset="url" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.66 0l2.12-2.12a4 4 0 0 0-5.66-5.66L10.7 6.64M14 11a4 4 0 0 0-5.66 0L6.22 13.12a4 4 0 0 0 5.66 5.66l1.42-1.42"/></svg>
+        <span data-text="presetUrl">Clean URLs</span>
+      </button>
+    </div>
+
+    <div class="workspace">
+      <section class="pane pane-input" aria-labelledby="inputHeading">
+        <div class="pane-head">
+          <label id="inputHeading" for="inputText" data-text="inputLabel">Original text</label>
+          <div class="pane-tools">
+            <button id="btnPaste" class="btn-subtle" type="button" data-text="pasteBtn">Paste</button>
+            <button id="btnSample" class="btn-subtle" type="button" data-text="sampleBtn">Sample</button>
+            <button id="btnClear" class="btn-subtle btn-danger-subtle" type="button" data-text="clearBtn">Clear</button>
+          </div>
+        </div>
+        <textarea id="inputText" spellcheck="false" autocomplete="off" placeholder="Paste text from a PDF, chat app, document or web page…"></textarea>
+      </section>
+
+      <section class="pane pane-output" aria-labelledby="outputHeading">
+        <div class="pane-head">
+          <label id="outputHeading" for="outputText" data-text="outputLabel">Cleaned result</label>
+          <div class="view-switch" role="group" aria-label="View">
+            <button id="viewResult" class="seg-btn" type="button" aria-pressed="true" data-text="viewResult">Result</button>
+            <button id="viewDiff" class="seg-btn" type="button" aria-pressed="false" data-text="viewDiff">Diff</button>
+          </div>
+        </div>
+        <div id="statsBar" class="stats-bar" aria-live="polite"></div>
+        <textarea id="outputText" readonly spellcheck="false" placeholder="Cleaned text appears here instantly."></textarea>
+        <div id="diffView" class="diff-view" role="region" aria-label="Diff" hidden></div>
+        <div class="action-bar">
+          <button id="btnCopy" class="btn-primary" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            <span data-text="copyBtn">Copy result</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <details id="rulesPanel" class="rules-panel">
+      <summary>
+        <span data-text="rulesSummary">Cleaning rules</span>
+        <span id="presetBadge" class="preset-badge"></span>
+        <span id="activeRulesCount" class="rules-count"></span>
+      </summary>
+      <div class="rules-grid">
+        <fieldset class="rule-group">
+          <legend data-text="groupSpace">Whitespace</legend>
+          <label class="rule-toggle"><input id="ruleInvisible" type="checkbox"><span data-text="ruleInvisible">Remove hidden &amp; control chars</span></label>
+          <label class="rule-toggle"><input id="ruleTrimLines" type="checkbox"><span data-text="ruleTrimLines">Trim line edges</span></label>
+          <label class="rule-toggle"><input id="ruleCollapseSpaces" type="checkbox"><span data-text="ruleCollapseSpaces">Collapse repeated spaces</span></label>
+          <label class="rule-toggle"><input id="ruleCollapseBlanks" type="checkbox"><span data-text="ruleCollapseBlanks">Collapse blank lines</span></label>
+          <label class="rule-toggle"><input id="ruleDropBlanks" type="checkbox"><span data-text="ruleDropBlanks">Remove all blank lines</span></label>
+        </fieldset>
+        <fieldset class="rule-group">
+          <legend data-text="groupFormat">Lines &amp; width</legend>
+          <label class="rule-toggle"><input id="ruleFixPdf" type="checkbox"><span data-text="ruleFixPdf">Fix PDF line breaks</span></label>
+          <label class="rule-toggle"><input id="ruleStripChat" type="checkbox"><span data-text="ruleStripChat">Strip chat timestamps &amp; Read</span></label>
+          <label class="rule-toggle"><input id="ruleStripBullets" type="checkbox"><span data-text="ruleStripBullets">Remove bullet / number prefixes</span></label>
+          <label class="rule-select">
+            <span data-text="labelWidth">Width &amp; punctuation</span>
+            <select id="selectWidth">
+              <option value="none" data-text="widthNone">Keep original</option>
+              <option value="halfAlnum" data-text="widthHalfAlnum">Full→Half alphanumerics</option>
+              <option value="halfAll" data-text="widthHalfAll">All to half-width</option>
+              <option value="fullPunct" data-text="widthFullPunct">CJK punctuation to full-width</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset class="rule-group">
+          <legend data-text="groupData">Lists &amp; URLs</legend>
+          <label class="rule-toggle"><input id="ruleCleanUrls" type="checkbox"><span data-text="ruleCleanUrls">Remove URL tracking params</span></label>
+          <label class="rule-toggle"><input id="ruleDedupe" type="checkbox"><span data-text="ruleDedupe">Remove duplicate lines</span></label>
+          <label class="rule-select">
+            <span data-text="labelSort">Sort lines</span>
+            <select id="selectSort">
+              <option value="none" data-text="sortNone">No sorting</option>
+              <option value="asc" data-text="sortAsc">A → Z (ascending)</option>
+              <option value="desc" data-text="sortDesc">Z → A (descending)</option>
+              <option value="length" data-text="sortLength">Shortest first</option>
+            </select>
+          </label>
+        </fieldset>
+      </div>
+    </details>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-top-controls">
+      <label class="lang-row">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareTool" class="btn-subtle share-btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        <span data-text="shareBtn">Share tool</span>
+      </button>
+    </div>
+
+    <div class="guide-body">
+      <p data-text="guideStep1"></p>
+      <p data-text="guideStep2"></p>
+      <p data-text="guideStep3"></p>
+      <p data-text="guideStep4"></p>
+      <p class="beta-note" data-text="betaNote"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -72,6 +197,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastAction" type="button" hidden></button>
+  </div>
 </body>
 </html>

@@ -1,8 +1,9 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Do not interrupt active text cleanup with an automatic reload.
 function canApplyUpdate() {
-  return count === 0;
+  const input = document.getElementById('inputText');
+  return !input || input.value.length === 0;
 }
 
 const installedMode = navigator.standalone === true ||
@@ -19,7 +20,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     status.textContent = messages[document.documentElement.lang][key];
   }
 
-  // On a first, uncontrolled visit the network has already supplied this page.
   if (!workers.controller) {
     workers.ready.then(reg => reg.active.postMessage(installedMode ? 'prime-installed' : 'prime-browser'))
       .catch(()=>{});
@@ -48,7 +48,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       if (version <= Number(RELEASE.slice(1))) report('latest');
       else {
         report('updated');
-        // Only reload while the person who requested the update is still here.
         if (document.visibilityState === 'visible' && document.querySelector('dialog').open &&
             canApplyUpdate()) location.reload();
       }
@@ -61,6 +60,39 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     }
   };
 }
+
+// Add R042 directory link only outside offline.html so strict offline link whitelist stays exact.
+(() => {
+  if (typeof document === 'undefined' || !document.querySelector) return;
+  const labels = {
+    en: 'More apps by TaiOne ↗', 'zh-TW': '查看 TaiOne 的其他應用程式 ↗', 'zh-CN': '查看 TaiOne 的其他应用 ↗',
+    ja: 'TaiOne のほかのアプリを見る ↗', ko: 'TaiOne의 다른 앱 보기 ↗',
+    es: 'Más aplicaciones de TaiOne ↗', pt: 'Mais apps de TaiOne ↗', fr: 'Autres applications de TaiOne ↗',
+    de: 'Weitere Apps von TaiOne ↗', it: 'Altre app di TaiOne ↗', ru: 'Другие приложения TaiOne ↗',
+    tr: 'TaiOne’ın diğer uygulamaları ↗', ar: 'تطبيقات أخرى من TaiOne ↗',
+    hi: 'TaiOne के अन्य ऐप देखें ↗', bn: 'TaiOne-এর আরও অ্যাপ দেখুন ↗',
+    id: 'Aplikasi lain dari TaiOne ↗', vi: 'Ứng dụng khác của TaiOne ↗', th: 'แอปอื่น ๆ ของ TaiOne ↗'
+  };
+  function mount() {
+    const links = document.querySelector('.footer-links');
+    const feedback = document.getElementById('feedback');
+    if (!links || !feedback || document.getElementById('moreApps')) return;
+    const link = document.createElement('a');
+    link.id = 'moreApps';
+    link.href = 'https://peterkuo.github.io/webApps/';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const sync = () => {
+      const lang = document.documentElement.lang;
+      link.textContent = labels[lang] || labels.en;
+    };
+    sync();
+    feedback.after(link);
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
+  else mount();
+})();
 
 // Count public page visits only. Keep URL parameters and application data private.
 (() => {

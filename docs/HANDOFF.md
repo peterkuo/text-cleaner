@@ -66,3 +66,11 @@ node ../webapp-kit/tools/stability-smoke.mjs text-cleaner
 1. **Beta 轉正待辦**：補齊其餘 16 語系工具控制項翻譯，並執行 5 角色黑盒假人驗貨（Persona QA）。
 2. **實機待測**：iPhone Safari / iPadOS 主畫面加入與手動更新、Android Chrome 安裝與剪貼簿權限行為、軟鍵盤彈出時輸入區捲動表現。
 3. **LINE／PDF 格式邊界**：特殊 PDF 多欄排版與自訂聊天 App 格式尚未納入，可視後續使用者回饋（許願箱）迭代強化。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T18:51:16.550Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/text-cleaner（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/text-cleaner/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs text-cleaner --sync --queue` 投遞至 `webApps` 待合批收錄。
